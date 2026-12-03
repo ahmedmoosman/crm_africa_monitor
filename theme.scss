@@ -1,0 +1,15 @@
+/*-- scss:defaults --*/
+$navbar-bg: #8b6e5d;
+$navbar-fg: #f3ebe5;
+$navbar-hl: #ffffff;
+$font-family-sans-serif: "Ubuntu Sans", "Ubuntu", system-ui, -apple-system, "Segoe UI", sans-serif;
+$headings-font-family: "Ubuntu", "Ubuntu Sans", system-ui, sans-serif;
+$link-color: #755441;
+
+/*-- scss:rules --*/
+.navbar { box-shadow: 0 1px 0 rgba(0,0,0,.2); }
+.navbar .navbar-brand { font-weight: 700; font-family: "Ubuntu", "Ubuntu Sans", system-ui, sans-serif; }
+.navbar .nav-link { border-bottom: 3px solid transparent; transition: border-color .2s, color .2s; }
+.navbar .nav-link:hover { border-bottom-color: rgba(255,255,255,.6); }
+.navbar .nav-link.active { border-bottom: 3px solid #fff; }
+.nav-footer { font-size: 13px; }

@@ -1,0 +1,54 @@
+---
+pagetitle: "Minerals & markets · Africa Critical Minerals Policy Monitor"
+---
+
+```{=html}
+<div class="hero small">
+  <div class="kicker">Minerals &amp; markets</div>
+  <h1>What is at stake</h1>
+  <p>How much of the world's supply each country holds, where governments are most active, and which industries depend on the result.</p>
+</div>
+```
+
+::: {.panel-tabset}
+
+## Market power
+
+```{=html}
+<p class="sub">Each bar is the world total. The coloured part is the share in the monitored countries, largest holder darkest. On the right: how many measures target the mineral, and how many of them control exports.</p>
+<div class="seg" id="mkMode"><button class="on">Mine production</button><button>Reserves</button></div>
+<div id="market"></div>
+<p class="meta" style="margin-top:14px">Production and reserves: U.S. Geological Survey, Mineral Commodity Summaries 2026 (2025 estimates). Only countries the USGS lists separately are shown, so small producers are missing. Platinum group metals use platinum output. Uranium is not in the USGS summaries. Measure counts are from this monitor.</p>
+```
+
+## Policy against supply
+
+```{=html}
+<p class="sub">One dot per country and mineral. Further right is a larger share of world production; higher is more reported measures. Dots high and to the right are where policy can move world markets.</p>
+<div id="scatter"></div>
+<p class="meta">Select a dot to see its measures. Production shares: USGS Mineral Commodity Summaries 2026.</p>
+```
+
+## By mineral
+
+```{=html}
+<p class="sub">Each tile shows a mineral's measure count, the most active countries and the industries it feeds.</p>
+<div class="toolbar" data-country-select style="margin-bottom:16px"></div>
+<div class="tiles" id="tiles"></div>
+```
+
+## By industry
+
+```{=html}
+<p class="sub">Each card lists the minerals an industry depends on and the number of measures touching any of them.</p>
+<div class="tiles wide" id="sectorCards"></div>
+<h2 class="sec" style="font-size:19px;margin-top:32px">Which mineral feeds which industry</h2>
+<p class="sub">A filled square means the mineral is a main input to that industry.</p>
+<div class="scroll" id="matrix"></div>
+```
+
+:::
+
+```{=html}
+<p class="meta" style="margin-top:16px">The links between minerals and industries are background reference on typical end uses. They are not taken from the press coverage.</p>
+```

@@ -1,0 +1,76 @@
+---
+pagetitle: "Methodology · Africa Critical Minerals Policy Monitor"
+---
+
+```{=html}
+<div class="hero small">
+  <div class="kicker">Methodology</div>
+  <h1>How the monitor works</h1>
+  <p>The monitor reads press coverage and official publications on minerals policy in 15 African countries and turns them into a list of concrete government measures, each classified the same way.</p>
+</div>
+<h2 class="sec">From article to measure</h2>
+<div class="funnel" id="funnel"></div>
+<p class="meta" id="asof"></p>
+<h2 class="sec">Concepts</h2>
+```
+
+::: {.panel-tabset}
+
+## What is counted
+
+::: {.prose}
+**Critical minerals.** The monitor follows 18 minerals that importing economies such as the European Union and the United States list as critical or strategic, and that are mined at scale in Africa. "Critical" is an importer's word: it means hard to replace and risky to source. For the countries that hold the ore the same minerals are a development question, which is why much of the policy recorded here is about processing at home and keeping more of the value.
+
+```{=html}
+<div id="vMinerals" style="margin:0 0 16px"></div>
+```
+
+**A measure** is one concrete action by a state body: a national or provincial government, a president, a parliament, a regulator or a state-owned mining company. An export ban is a measure. So is a royalty change, a licence review, a state stake in a mine or a minerals agreement signed with another government. A speech with no specific action is not.
+
+**One action, one measure.** When several articles report the same action they are merged into a single measure that lists all of them as sources.
+
+**Sector-wide measures.** A new mining code or a royalty that applies to every mineral is filed under "Sector-wide" rather than under each mineral.
+
+**Not counted.** Company results, market commentary, private deals with no state role, and measures aimed only at gold, diamonds, coal, oil or gas.
+:::
+
+## Policy areas and instruments
+
+```{=html}
+<p class="sub">Each measure gets exactly one instrument. Instruments are grouped into six policy areas, which answer the question "what kind of lever is the government pulling?"</p>
+<div class="scroll" id="vInstruments"></div>
+```
+
+## Stages
+
+```{=html}
+<p class="sub">Stages follow the policy cycle: a measure is proposed, then decided, then takes effect. Each measure is filed at the latest stage reported.</p>
+<div class="scroll" id="vStages"></div>
+<p class="meta" style="margin-top:12px">"Decided" covers a law passed, a decree signed, a deal signed or a project approved. "In effect" covers a rule being enforced, money flowing or a plant under construction.</p>
+```
+
+## Reading the numbers
+
+::: {.prose}
+1. **Counts show attention, not policy volume.** Every figure counts measures as the press or official websites reported them.
+2. **Compare shares, not totals.** Coverage differs widely by country. The DRC and Zambia are read through national outlets and official websites. The other 13 countries are read mostly through trade press and news search, and Morocco, Mali, Madagascar, Botswana and Namibia have only a handful of articles each.
+3. **Stage is the latest one reported.** It is not checked against official gazettes.
+4. **Amounts are press claims.** They are missing for most measures and are never added up.
+5. **Go to the original source.** An AI model read each article and wrote the classification. Every measure carries a passage copied word for word from each source, so open the measure and check it before relying on it.
+:::
+
+## Sources
+
+::: {.prose}
+**Period.** Articles dated January 2023 to December 2026. The 2026 coverage is the fullest: it uses news search and outlet archives. For 2023 to 2025 the news search returns almost nothing, so those years rest on outlet archives alone, and at most 25 articles per country per year were read. Earlier years therefore show fewer measures than there were. A measure is listed under every year in which a source reported it, and its stage is the latest one reported.
+
+**Press.** Fifteen countries are covered: the DRC, Zambia, South Africa, Zimbabwe, Namibia, Guinea, Ghana, Mali, Tanzania, Mozambique, Madagascar, Nigeria, Morocco, Gabon and Botswana. Articles come from the GDELT news index, Bing News search in English, French and Portuguese, and the search feeds of national and trade outlets, including Lusaka Times, Zambia Monitor, Mines.cd, Copperbelt Katanga Mining, Mining.com, Mining Weekly, Actualite.cd and Desk Eco.
+
+**Official sources (DRC and Zambia only).** Publications from 2026 only are collected from government and state-company websites: in the DRC the mining cadastre (CAMI), the Prime Minister's office and Gécamines; in Zambia the Ministry of Mines and Minerals Development, the Ministry of Finance and National Planning, State House and ZCCM Investments Holdings. A measure is marked "Official source" when at least one of its sources is one of these publications. The mark means the body published on the measure, not that the legal text was checked in an official gazette.
+
+**Not yet covered.** The DRC Ministry of Mines, ARECOMS, the DRC Journal Officiel, Zambia's Government Gazette and Parliament have no usable feed, so decrees, orders and statutory instruments are not read directly.
+
+**Market data.** World production and reserves come from the U.S. Geological Survey's Mineral Commodity Summaries 2026. The industries each mineral feeds are background reference on typical end uses.
+:::
+
+:::

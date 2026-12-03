@@ -1,0 +1,28 @@
+---
+pagetitle: "Measures · Africa Critical Minerals Policy Monitor"
+---
+
+```{=html}
+<div class="hero small">
+  <div class="kicker">Measures</div>
+  <h1>Every measure, with its sources</h1>
+  <p>Select a card to read the summary, the bodies involved and the passages that report it.</p>
+</div>
+<div class="toolbar filters">
+  <label class="ctl search"><span>Search</span><input type="search" id="q" placeholder="e.g. export quota, Gécamines, China"></label>
+  <label class="ctl"><span>Reported in</span><select id="fYear"></select></label>
+  <label class="ctl"><span>Country</span><select id="fCountry"></select></label>
+  <label class="ctl"><span>Mineral</span><select id="fMineral"></select></label>
+  <label class="ctl"><span>Policy area</span><select id="fArea"></select></label>
+  <label class="ctl"><span>Instrument</span><select id="fInstrument"></select></label>
+  <label class="ctl"><span>Stage</span><select id="fStage"></select></label>
+  <label class="ctl"><span>Industry</span><select id="fSector"></select></label>
+  <label class="ctl"><span>Source</span><select id="fSource"><option value="">All</option><option value="official">With an official source</option><option value="press">Press only</option></select></label>
+</div>
+<div class="listhead">
+  <div><b id="count"></b> measures <span id="active"></span></div>
+  <label class="ctl"><span>Sort</span><select id="fSort"><option value="articles">Most covered</option><option value="new">Newest first</option></select></label>
+</div>
+<div class="cards" id="list"></div>
+<button id="more" class="addbtn" hidden></button>
+```

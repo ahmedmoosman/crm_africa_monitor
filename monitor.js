@@ -1,0 +1,517 @@
+/* Africa Critical Minerals Policy Monitor
+   Renders every view from window.DATA (written by scripts/04_build_site.py).
+   Each page holds only some of the containers; a view runs only when its container exists. */
+(function () {
+  "use strict";
+  const DATA = window.DATA;
+  if (!DATA) return;
+
+  /* ---------- data and vocabulary ---------- */
+  const M = DATA.measures;
+  const V = DATA.vocab;
+  const NAMES = DATA.countries;                 // countries with at least one measure
+  const ALL_NAMES = DATA.all_countries;         // every monitored country
+  const CODES = Object.keys(NAMES);
+  const SECTORS = V.sectors;
+  const MIN = V.minerals;
+  const AREAS = V.areas.map(a => a.name);
+  const STAGES = V.stages.map(s => s.name);
+  const STEP = Object.fromEntries(V.stages.map(s => [s.name, s.step]));
+  const DESC = {};
+  [...V.areas, ...V.instruments, ...V.stages].forEach(x => { DESC[x.name] = x.desc; });
+
+  /* ---------- helpers ---------- */
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const pct = (n, d) => (d ? Math.round(n / d * 100) : 0);
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const fmtDate = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const fmtShare = s => (s >= 10 ? Math.round(s) : s.toFixed(1)) + "%";
+  const sym = x => (MIN[x] || { sym: "" }).sym;
+
+  /** A native select is as wide as its longest option: size an inline one to the chosen option. */
+  /** Tile map positions [column, row], a rough sketch of where each country lies. */
+  const TILES = { MA: [2, 1], ML: [2, 2], GN: [1, 3], GH: [2, 3], NG: [3, 3], GA: [3, 4], CD: [4, 4], TZ: [5, 4], ZM: [4, 5], MZ: [5, 5],
+    NA: [2, 6], BW: [3, 6], ZW: [4, 6], MG: [6, 6], ZA: [3, 7] };
+
+  function fitSelect(el) {
+    const probe = document.createElement("span");
+    probe.className = "probe"; probe.textContent = el.selectedOptions[0].textContent;
+    el.parentNode.appendChild(probe); el.style.width = probe.offsetWidth + 48 + "px"; probe.remove();
+  }
+
+  /** Count rows by key; f may return one key or a list. Returns [[key, n], ...] sorted by n. */
+  function count(rows, f) {
+    const c = {};
+    rows.forEach(m => [].concat(f(m)).forEach(k => { if (k) c[k] = (c[k] || 0) + 1; }));
+    return Object.entries(c).sort((a, b) => b[1] - a[1]);
+  }
+  const sourcesOf = rows => new Set(rows.flatMap(m => m.articles.map(a => a.id))).size;
+  const partnersOf = m => (m.partner ? m.partner.split(/\s*[;,]\s*/).map(p => (/democratic republic of (the )?congo/i.test(p) ? "DRC" : p)) : []);
+  const feeds = (m, sector) => m.minerals.some(x => (MIN[x] || { uses: [] }).uses.includes(sector));
+  const ofCountry = c => M.filter(m => m.country === c);
+  const byMeasures = [...CODES].sort((a, b) => ofCountry(b).length - ofCountry(a).length);
+  const minerals = count(M, m => m.minerals).map(r => r[0]);
+  const sourceType = m => (!m.official ? "Press only" : m.articles.every(a => a.kind === "official") ? "Official source only" : "Press and official source");
+
+  /** Link to the measures page with the given filters. */
+  function link(filters) {
+    const p = Object.entries({ year: state.year, mineral: $("hMineral") ? state.mineral : "", ...filters }).filter(([, v]) => v !== "" && v != null && v !== -1);
+    return "measures.html" + (p.length ? "?" + new URLSearchParams(Object.fromEntries(p)) : "");
+  }
+
+  /* ---------- state ---------- */
+  const qs = new URLSearchParams(location.search);
+  const store = (key, v) => { try { v ? sessionStorage.setItem(key, v) : sessionStorage.removeItem(key); } catch (e) { /* private mode */ } };
+  const stored = key => { try { return sessionStorage.getItem(key) || ""; } catch (e) { return ""; } };
+  const remember = c => store("acm-country", c);
+  const remembered = stored("acm-country");
+  const YEARS = DATA.stats.years.map(String);
+  const state = {
+    // a country chosen on one page carries to the next, unless the link already names its own filters
+    country: qs.get("country") || (qs.toString() ? "" : remembered),
+    year: qs.get("year") || (qs.toString() ? "" : stored("acm-year")),
+    mineral: qs.get("mineral") || "",
+    sector: qs.has("industry") ? +qs.get("industry") : -1,
+    area: qs.get("area") || "",
+    instrument: qs.get("instrument") || "",
+    stage: qs.get("stage") || "",
+    source: qs.get("source") || "",
+    q: qs.get("q") || "",
+    sort: "articles",
+    shown: 30,
+  };
+  if (!NAMES[state.country]) state.country = "";
+  if (!YEARS.includes(state.year)) state.year = "";
+  /** A measure belongs to every year in which a source reported it. */
+  const inYear = m => !state.year || m.years.includes(+state.year);
+  const yearOptions = () => [["", YEARS.length > 1 ? `${YEARS[0]}–${YEARS[YEARS.length - 1]}` : "All"], ...YEARS.map(y => [y, y])]
+    .map(([v, l]) => `<option value="${v}"${state.year === v ? " selected" : ""}>${l}</option>`).join("");
+
+  /* ---------- shared pieces ---------- */
+  /** Horizontal bars. items: [[label, n], ...]; hrefOf(label) makes a row a link to its measures. */
+  function bars(items, total, hrefOf, max) {
+    const top = max || Math.max(1, ...items.map(i => i[1]));
+    return items.map(([k, n]) => {
+      const tag = hrefOf ? "a" : "div";
+      const tip = `${k}: ${plural(n, "measure")} (${pct(n, total)}%)${DESC[k] ? ". " + DESC[k] : ""}`;
+      return `<${tag} class="bar"${hrefOf ? ` href="${esc(hrefOf(k))}"` : ""} data-tip="${esc(tip)}">
+        <span class="bar-l">${esc(k)}</span><span class="bar-t"><i style="width:${n / top * 100}%"></i></span><em>${n}</em></${tag}>`;
+    }).join("") || '<p class="meta">None reported.</p>';
+  }
+
+  /** Stage marker: three pips for the policy cycle, or a plain label for ended and unclear measures. */
+  function stageMark(name) {
+    const step = STEP[name];
+    const pips = step ? `<span class="pips" aria-hidden="true">${[1, 2, 3].map(i => `<i${i <= step ? ' class="on"' : ""}></i>`).join("")}</span>` : "";
+    const cls = step ? "" : step === 0 ? " ended" : " unknown";
+    return `<span class="stage${cls}" data-tip="${esc(name + ": " + DESC[name])}">${pips}${esc(name)}</span>`;
+  }
+
+  function card(m) {
+    const facts = [["Level", m.level], ["Bodies", m.bodies], ["Foreign partner", partnersOf(m).join(", ")], ["Value as reported", m.value], ["Goals", (m.goals || []).join(", ")]]
+      .filter(f => f[1]).map(f => `<div><dt>${f[0]}</dt><dd>${esc(f[1])}</dd></div>`).join("");
+    const srcs = m.articles.map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>
+        <span class="meta">${a.kind === "official" ? '<b class="offtag">Official</b> ' : ""}${esc(a.outlet)} · ${fmtDate(a.date)}</span>
+        ${a.quote ? `<blockquote>${esc(a.quote)}</blockquote>` : ""}</li>`).join("");
+    return `<article class="m" tabindex="0" role="button" aria-expanded="false">
+      <div class="m-top"><span class="m-ctry">${esc(NAMES[m.country])}</span><span class="m-area">${esc(m.area)} · ${esc(m.instrument)}</span>
+        ${m.official ? '<span class="official" data-tip="At least one source is a government or state-company publication">✓ Official source</span>' : ""}</div>
+      <h3>${esc(m.title)}</h3>
+      <div class="m-tags">${stageMark(m.status)}${m.minerals.map(x => `<span class="tag"><b>${sym(x)}</b>${esc(x)}</span>`).join("")}</div>
+      <div class="m-foot">${plural(m.articles.length, "source")} · first reported ${fmtDate(m.first_reported)}</div>
+      <div class="detail"><p>${esc(m.summary)}</p><dl class="facts">${facts}</dl><h4>Sources</h4><ul class="srcs">${srcs}</ul></div>
+    </article>`;
+  }
+
+  function wireCards(root) {
+    root.querySelectorAll(".m").forEach(c => {
+      const toggle = () => c.setAttribute("aria-expanded", String(c.classList.toggle("open")));
+      c.onclick = e => { if (!e.target.closest("a") && (!c.classList.contains("open") || e.target.closest("h3,.m-top"))) toggle(); };
+      c.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target === c) { e.preventDefault(); toggle(); } };
+    });
+  }
+
+  function countrySelect() {
+    document.querySelectorAll("[data-country-select]").forEach(box => {
+      const options = [["", `All ${CODES.length} countries`], ...CODES.map(c => [c, NAMES[c]])]
+        .map(([v, l]) => `<option value="${v}"${state.country === v ? " selected" : ""}>${esc(l)}</option>`).join("");
+      box.innerHTML = `<label class="ctl"><span>Country</span><select data-k="country">${options}</select></label>
+        <label class="ctl"><span>Reported in</span><select data-k="year">${yearOptions()}</select></label>`;
+      box.querySelectorAll("select").forEach(sel => { sel.onchange = e => {
+        state[sel.dataset.k] = e.target.value; remember(state.country); store("acm-year", state.year); render(); }; });
+    });
+  }
+
+  /* ---------- overview and minerals pages ---------- */
+  function render() {
+    const P = M.filter(inYear);                                   // measures in the chosen period
+    const onOverview = !!$("hMineral");
+    const rows = P.filter(m => (!state.country || m.country === state.country) && (!onOverview || !state.mineral || m.minerals.includes(state.mineral)));
+    const c = state.country;
+    const inP = k => P.filter(m => m.country === k);
+    countrySelect();
+
+    if ($("kicker")) $("kicker").textContent = `${Object.keys(ALL_NAMES).length} African countries · ${YEARS.length > 1 ? YEARS[0] + "–" + YEARS[YEARS.length - 1] : YEARS[0]} · press and official sources`;
+
+    if (onOverview) {
+      // headline filters: selects that read as part of the sentence
+      const fillSel = (id, opts, value) => { $(id).innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}"${v === value ? " selected" : ""}>${esc(l)}</option>`).join(""); };
+      fillSel("hCountry", [["", "all countries"], ...CODES.map(k => [k, NAMES[k]])], c);
+      fillSel("hMineral", [["", "all minerals"], ...minerals.map(x => [x, x === "Sector-wide" ? "the whole sector" : x.toLowerCase()])], state.mineral);
+      $("hYear").innerHTML = yearOptions();
+      [["hCountry", "country"], ["hMineral", "mineral"], ["hYear", "year"]].forEach(([id, k]) => {
+        const el = $(id);
+        if (id !== "hYear") fitSelect(el);
+        el.onchange = () => { state[k] = el.value; remember(state.country); store("acm-year", state.year); render(); };
+      });
+      $("dataset").innerHTML = [[rows.length, "measures"], [sourcesOf(rows), "sources cited"],
+        [new Set(rows.map(m => m.country)).size, "countries"], [count(rows, m => m.minerals.filter(x => x !== "Sector-wide")).length, "minerals"]]
+        .map(([n, l]) => `<div><b>${n.toLocaleString()}</b> ${l}</div>`).join("");
+      $("hSearch").onsubmit = e => { e.preventDefault(); location.href = link({ q: $("hq").value.trim(), country: c }); };
+    }
+
+    const view = $("heatView") ? (stored("acm-view") || "grid") : "grid";
+    if ($("heatView")) $("heatView").querySelectorAll("button").forEach(b => {
+      b.classList.toggle("on", b.dataset.v === view); b.setAttribute("aria-pressed", String(b.dataset.v === view));
+      b.onclick = () => { store("acm-view", b.dataset.v); render(); };
+    });
+    if ($("heat") && view === "map") {
+      // tile map: one square per country, placed roughly where the country lies
+      const n = {}; let max = 1;
+      P.filter(m => !onOverview || !state.mineral || m.minerals.includes(state.mineral))
+        .forEach(m => { n[m.country] = (n[m.country] || 0) + 1; max = Math.max(max, n[m.country]); });
+      const tiles = Object.entries(TILES).filter(([k]) => ALL_NAMES[k]).map(([k, [col, row]]) => {
+        const v = n[k] || 0, strength = Math.round(22 + 78 * Math.sqrt(v / max));
+        const pos = `grid-column:${col};grid-row:${row}`;
+        if (!v) return `<span class="ct none" style="${pos}" data-tip="${esc(ALL_NAMES[k])}: no measures found"><b>${k}</b><small>–</small></span>`;
+        return `<button type="button" class="ct${c === k ? " on" : ""}${strength > 62 ? " dark" : ""}" data-k="${k}" aria-pressed="${c === k}"
+          style="${pos};background:color-mix(in srgb,var(--data) ${strength}%,var(--surface))"
+          data-tip="${esc(ALL_NAMES[k])}: ${plural(v, "measure")}"><b>${k}</b><small>${v}</small></button>`;
+      }).join("");
+      const what = onOverview && state.mineral ? (state.mineral === "Sector-wide" ? "sector-wide measures" : state.mineral.toLowerCase() + " measures") : "measures";
+      $("heat").innerHTML = `<div class="tilemap">${tiles}</div>
+        <div class="hlegend"><span><i class="lg ramp"></i>fewer → more ${esc(what)}</span><span><i class="lg none"></i>None found</span></div>
+        <p class="meta">${c ? `Showing ${esc(NAMES[c])}. Select it again to see all countries.` : "Each square is a country, placed roughly where it lies. Select one to see only that country."}</p>`;
+      $("heat").querySelectorAll("button.ct").forEach(b => { b.onclick = () => {
+        state.country = c === b.dataset.k ? "" : b.dataset.k; remember(state.country); render(); }; });
+    } else if ($("heat")) {
+      // country by mineral; each country's leading mineral is picked out in the accent colour
+      const cols = [...minerals.filter(x => x !== "Sector-wide").slice(0, 8), "Sector-wide"], cell = {};
+      let max = 1;
+      P.forEach(m => m.minerals.forEach(x => { const k = m.country + "|" + x; cell[k] = (cell[k] || 0) + 1; max = Math.max(max, cell[k]); }));
+      const head = cols.map(x => `<th class="${state.mineral === x && onOverview ? "on" : ""}" data-tip="${esc(x)}"><span class="hsym">${sym(x)}</span><span class="hname">${esc(x === "Sector-wide" ? "Sector" : x.replace(/ \(.*| &.*| group.*/, ""))}</span></th>`).join("");
+      const body = byMeasures.map(k => {
+        const best = Math.max(0, ...cols.slice(0, -1).map(x => cell[k + "|" + x] || 0));
+        // pick out a leader only when one mineral, or two at most, is clearly ahead
+        const lead = best >= 2 && cols.slice(0, -1).filter(x => (cell[k + "|" + x] || 0) === best).length <= 2;
+        const tds = cols.map(x => {
+          const v = cell[k + "|" + x] || 0;
+          if (!v) return `<td><span class="hc none" data-tip="${esc(NAMES[k])} · ${esc(x)}: none"></span></td>`;
+          const top = lead && v === best && x !== "Sector-wide";
+          const strength = Math.round(22 + 78 * Math.sqrt(v / max));
+          return `<td><a class="hc${top ? " top" : ""}" href="${link({ country: k, mineral: x })}" aria-label="${esc(NAMES[k])}, ${esc(x)}: ${plural(v, "measure")}"
+            data-tip="${esc(NAMES[k])} · ${esc(x)}: ${plural(v, "measure")}${top ? " (its most targeted mineral)" : ""}"
+            ${top ? "" : `style="background:color-mix(in srgb,var(--data) ${strength}%,var(--surface))"`}></a></td>`;
+        }).join("");
+        return `<tr class="${c === k ? "on" : c ? "dim" : ""}"><th class="r"><a href="${link({ country: k, mineral: "" })}">${esc(NAMES[k])}</a></th>${tds}</tr>`;
+      }).join("");
+      $("heat").innerHTML = `<table class="heat"><tr><th></th>${head}</tr>${body}</table>
+        <div class="hlegend"><span><i class="lg top"></i>Each country's most targeted mineral</span><span><i class="lg none"></i>None</span>
+          <span><i class="lg ramp"></i>fewer → more</span></div>
+        <p class="meta">Counted from measures reported ${state.year ? "in " + state.year : YEARS.length > 1 ? "from " + YEARS[0] + " to " + YEARS[YEARS.length - 1] : "in " + YEARS[0]}. "Sector" holds measures that apply to all mining. Point at a cell for its number; select it to read the measures.</p>`;
+    }
+
+    if ($("levers")) {
+      const max = Math.max(1, ...count(rows, m => m.instrument).map(r => r[1]));
+      $("levers").innerHTML = V.areas.map(a => {
+        const inArea = rows.filter(m => m.area === a.name);
+        const items = V.instruments.filter(i => i.area === a.name).map(i => [i.name, inArea.filter(m => m.instrument === i.name).length]);
+        return `<section class="grp"><header><a href="${link({ area: a.name, country: c })}"><b>${esc(a.name)}</b></a><span>${esc(a.desc)}</span>
+          <em>${inArea.length} · ${pct(inArea.length, rows.length)}%</em></header>${bars(items, rows.length, k => link({ instrument: k, country: c }), max)}</section>`;
+      }).join("");
+    }
+
+    if ($("stages")) {
+      const n = s => rows.filter(m => m.status === s).length;
+      const steps = V.stages.filter(s => s.step);
+      const rest = V.stages.filter(s => !s.step && n(s.name)).map(s => `<a href="${link({ stage: s.name, country: c })}" data-tip="${esc(s.desc)}">${esc(s.name)} ${n(s.name)}</a>`);
+      $("stages").innerHTML = `<div class="pipe">${steps.map(s => `<a class="pstep" href="${link({ stage: s.name, country: c })}">
+          <span class="k">${s.step} · ${esc(s.name)}</span><b>${n(s.name)}</b><span class="share">${pct(n(s.name), rows.length)}% of measures</span>
+          <span class="track"><i style="width:${pct(n(s.name), rows.length)}%"></i></span><p>${esc(s.desc)}</p></a>`).join("")}</div>
+        ${rest.length ? `<p class="meta">Outside the cycle: ${rest.join(" · ")}</p>` : ""}`;
+    }
+
+    if ($("bPartner")) $("bPartner").innerHTML = bars(count(rows, partnersOf).slice(0, 10), rows.length, k => link({ q: k, country: c }));
+    if ($("bSource")) $("bSource").innerHTML = bars(count(rows, sourceType), rows.length);
+    if ($("bGoal")) $("bGoal").innerHTML = bars(count(rows, m => m.goals || []), rows.length);
+
+    if ($("time")) {
+      const months = DATA.stats.months.filter(mo => !state.year || mo.startsWith(state.year));
+      const long = months.length > 14;
+      const perMonth = months.map(mo => rows.filter(m => m.first_reported.slice(0, 7) === mo).length);
+      const max = Math.max(1, ...perMonth);
+      const name = (mo, f) => new Date(mo + "-15").toLocaleString("en", { month: f });
+      $("time").innerHTML = `<div class="cols">${perMonth.map((n, i) => `<div class="col" data-tip="${name(months[i], "long")} ${months[i].slice(0, 4)}: ${plural(n, "measure")}">
+          <span>${long ? "" : n || ""}</span><i style="height:${n / max * 100}%"></i></div>`).join("")}</div>
+        <div class="xl${long ? " long" : ""}">${months.map(mo => `<span>${long ? (mo.endsWith("-01") ? mo.slice(0, 4) : "") : name(mo, "short")}</span>`).join("")}</div>`;
+      $("time").classList.toggle("long", long);
+    }
+
+    if ($("top")) {
+      $("top").innerHTML = [...rows].sort((a, b) => b.articles.length - a.articles.length).slice(0, 4).map(card).join("");
+      wireCards($("top"));
+    }
+
+    if ($("tiles")) {
+      $("tiles").innerHTML = minerals.map(x => {
+        const r = rows.filter(m => m.minerals.includes(x));
+        const info = MIN[x] || { sym: "?", uses: [] };
+        const top = count(r, m => NAMES[m.country]).slice(0, 3);
+        return `<a class="tile" href="${link({ mineral: x, country: c })}">
+          <div class="tile-top"><span class="sym">${info.sym}</span><span class="n"><b>${r.length}</b>measures</span></div>
+          <div class="name">${esc(x)}</div>
+          ${!c && top.length ? `<div class="lbl">Most active</div><div class="topc">${top.map(([k, n]) => `${esc(k)} ${n}`).join(" · ")}</div>` : ""}
+          ${info.uses.length ? `<div class="lbl">Essential for</div><div>${info.uses.map(i => `<span class="tag">${SECTORS[i]}</span>`).join("")}</div>`
+            : '<div class="lbl">Applies to mining as a whole</div>'}</a>`;
+      }).join("");
+    }
+
+    if ($("sectorCards")) {
+      $("sectorCards").innerHTML = SECTORS.map((s, i) => {
+        const n = rows.filter(m => feeds(m, i)).length;
+        const inputs = Object.keys(MIN).filter(x => MIN[x].uses.includes(i));
+        return `<a class="tile" href="${link({ industry: i, country: c })}">
+          <div class="tile-top"><span class="name">${s}</span><span class="n"><b>${n}</b>measures</span></div>
+          <div class="lbl">Depends on</div><div>${inputs.map(x => `<span class="tag"><b>${sym(x)}</b>${esc(x)}</span>`).join("")}</div></a>`;
+      }).join("");
+    }
+
+    if ($("matrix")) {
+      const cols = Object.keys(MIN).filter(x => MIN[x].uses.length);
+      $("matrix").innerHTML = `<table class="mx"><tr><th></th>${cols.map(x => `<th data-tip="${esc(x)}">${sym(x)}</th>`).join("")}<th class="tot">Measures</th></tr>
+        ${SECTORS.map((s, i) => `<tr><th class="r"><a href="${link({ industry: i, country: c })}">${s}</a></th>
+          ${cols.map(x => { const on = MIN[x].uses.includes(i); return `<td><span class="pip${on ? "" : " off"}" data-tip="${esc(x)}${on ? " is a main input to " + s : ": not a main input"}"></span></td>`; }).join("")}
+          <td class="tot">${rows.filter(m => feeds(m, i)).length}</td></tr>`).join("")}</table>`;
+    }
+  }
+
+  /* ---------- measures page ---------- */
+  function measuresPage() {
+    const FILTERS = [["fYear", "year"], ["fCountry", "country"], ["fMineral", "mineral"], ["fArea", "area"], ["fInstrument", "instrument"], ["fStage", "stage"], ["fSource", "source"]];
+    const fill = (id, label, names, values) => {
+      $(id).innerHTML = `<option value="">${label}</option>` + names.map((x, i) => `<option value="${esc(values ? values[i] : x)}">${esc(x)}</option>`).join("");
+    };
+    $("fYear").innerHTML = yearOptions();
+    fill("fCountry", "All", CODES.map(k => NAMES[k]), CODES);
+    fill("fMineral", "All", minerals);
+    fill("fSector", "All", SECTORS, SECTORS.map((_, i) => i));
+    fill("fArea", "All", AREAS);
+    fill("fStage", "All", STAGES.filter(s => M.some(m => m.status === s)));
+    const fillInstruments = () => fill("fInstrument", "All", V.instruments.filter(i => !state.area || i.area === state.area).map(i => i.name));
+    fillInstruments();
+
+    const draw = () => {
+      const q = state.q.toLowerCase();
+      const all = M.filter(m => inYear(m) &&
+        (!state.country || m.country === state.country) && (!state.mineral || m.minerals.includes(state.mineral)) &&
+        (state.sector < 0 || feeds(m, state.sector)) && (!state.area || m.area === state.area) &&
+        (!state.instrument || m.instrument === state.instrument) && (!state.stage || m.status === state.stage) &&
+        (!state.source || (state.source === "official") === !!m.official) &&
+        (!q || [m.title, m.summary, m.bodies, partnersOf(m).join(" ")].join(" ").toLowerCase().includes(q)));
+      all.sort(state.sort === "new" ? (a, b) => b.first_reported.localeCompare(a.first_reported)
+        : (a, b) => b.articles.length - a.articles.length || b.last_reported.localeCompare(a.last_reported));
+
+      const filtered = all.length !== M.length;
+      $("count").textContent = filtered ? `${all.length} of ${M.length}` : String(M.length);
+      $("active").innerHTML = filtered ? '<button id="reset" class="textbtn">Clear all filters</button>' : "";
+      if (filtered) $("reset").onclick = () => {
+        Object.assign(state, { year: "", country: "", mineral: "", sector: -1, area: "", instrument: "", stage: "", source: "", q: "", shown: 30 });
+        remember(""); store("acm-year", ""); fillInstruments(); sync(); draw();
+      };
+      $("list").innerHTML = all.slice(0, state.shown).map(card).join("") || '<p class="meta">No measures match these filters.</p>';
+      wireCards($("list"));
+      $("more").hidden = all.length <= state.shown;
+      $("more").textContent = `Show more (${all.length - state.shown} left)`;
+
+      // keep the address shareable
+      const url = link({ year: state.year, country: state.country, mineral: state.mineral, industry: state.sector, area: state.area, instrument: state.instrument, stage: state.stage, source: state.source, q: state.q });
+      history.replaceState(null, "", url.replace("measures.html", location.pathname));
+    };
+    const sync = () => {
+      FILTERS.forEach(([id, k]) => { $(id).value = state[k]; });
+      $("fSector").value = state.sector >= 0 ? state.sector : "";
+      $("q").value = state.q;
+    };
+
+    FILTERS.forEach(([id, k]) => {
+      $(id).onchange = e => {
+        state[k] = e.target.value; state.shown = 30;
+        if (k === "country") remember(state.country);
+        if (k === "year") store("acm-year", state.year);
+        if (k === "area") { state.instrument = ""; fillInstruments(); }
+        draw();
+      };
+    });
+    $("fSector").onchange = e => { state.sector = e.target.value === "" ? -1 : +e.target.value; state.shown = 30; draw(); };
+    $("fSort").onchange = e => { state.sort = e.target.value; draw(); };
+    $("q").oninput = e => { state.q = e.target.value; state.shown = 30; draw(); };
+    $("more").onclick = () => { state.shown += 30; draw(); };
+    sync(); draw();
+  }
+
+  /* ---------- compare page ---------- */
+  function comparePage() {
+    let mineral = "";
+    let picked = [...new Set((qs.get("cmp") || "").split(",").filter(k => NAMES[k]))].slice(0, 3);
+    if (picked.length < 2) picked = byMeasures.slice(0, 3);
+
+    const share = (items, d) => items.map(([k, n]) => `<div class="cbar" data-tip="${esc(k)}: ${n} of ${plural(d, "measure")}">
+      <span>${esc(k)}</span><i><b style="width:${pct(n, d)}%"></b></i><em>${pct(n, d)}%</em></div>`).join("") || '<p class="meta">None reported.</p>';
+    const fixed = (names, f) => r => share(names.map(k => [k, r.filter(m => f(m) === k).length]), r.length);   // same rows in every column
+
+    const draw = () => {
+      const cols = picked.map(k => ({ k, r: ofCountry(k).filter(m => inYear(m) && (!mineral || m.minerals.includes(mineral))) }));
+      const tpl = `style="grid-template-columns:160px repeat(${cols.length},1fr)"`;
+      const row = (title, note, f) => `<div class="crow" ${tpl}><div class="chead"><b>${title}</b>${note ? `<span class="meta">${note}</span>` : ""}</div>
+        ${cols.map(({ k, r }) => `<div class="ccell"><div class="ccn">${esc(NAMES[k])}</div>${r.length || title === "Measures" ? f(r, k) : '<p class="meta">No measures.</p>'}</div>`).join("")}</div>`;
+      $("compare").innerHTML =
+        `<div class="crow top" ${tpl}><div class="chead"></div>${cols.map(({ k }) => `<div class="ccell"><b>${esc(NAMES[k])}</b></div>`).join("")}</div>` +
+        row("Measures", "", r => `<span class="cnum">${r.length}</span><span class="meta"> from ${plural(sourcesOf(r), "source")}</span>`) +
+        row("Stage", "How far measures have got", fixed(STAGES.filter(s => STEP[s]), m => m.status)) +
+        row("Policy area", "The lever being pulled", fixed(AREAS, m => m.area)) +
+        row("Instrument", "Top 5", r => share(count(r, m => m.instrument).slice(0, 5), r.length)) +
+        row("Mineral", "Top 4", r => share(count(r, m => m.minerals).slice(0, 4), r.length)) +
+        row("Policy goal", "Top 4", r => share(count(r, m => m.goals || []).slice(0, 4), r.length)) +
+        row("Foreign partner", "Top 4 named", r => share(count(r, partnersOf).slice(0, 4), r.length)) +
+        row("Official source", "Backed by a government publication", r => share([["With an official source", r.filter(m => m.official).length]], r.length)) +
+        row("Most covered", "By number of sources", (r, k) => [...r].sort((a, b) => b.articles.length - a.articles.length).slice(0, 3)
+          .map(m => `<div class="cm"><a href="${link({ country: k, q: m.title })}">${esc(m.title)}</a><div class="meta">${esc(m.status)} · ${plural(m.articles.length, "source")}</div></div>`).join(""));
+
+      // the headline is the filter: each underlined part is a dropdown
+      const pickSel = (k, i) => `<select class="inl" data-i="${i}" aria-label="Country ${i + 1}">${CODES.filter(o => o === k || !picked.includes(o))
+        .map(o => `<option value="${o}"${o === k ? " selected" : ""}>${esc(NAMES[o])}</option>`).join("")}${cols.length > 2 ? '<option value="-">— remove from comparison —</option>' : ""}</select>`;
+      const parts = cols.map(({ k }, i) => pickSel(k, i));
+      $("cSentence").innerHTML = `Compare ${parts.length > 2 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts.join(" and ")} on
+        <select class="inl" id="cMineral" aria-label="Mineral"><option value="">all minerals</option>${minerals.map(x => `<option value="${esc(x)}"${x === mineral ? " selected" : ""}>${esc(x === "Sector-wide" ? "the whole sector" : x.toLowerCase())}</option>`).join("")}</select>`;
+      $("cSentence").querySelectorAll("select").forEach(el => {
+        fitSelect(el);
+        el.onchange = () => {
+          if (el.id === "cMineral") mineral = el.value;
+          else if (el.value === "-") picked.splice(+el.dataset.i, 1);
+          else picked[+el.dataset.i] = el.value;
+          draw();
+        };
+      });
+      $("cAdd").hidden = picked.length >= 3;
+      history.replaceState(null, "", location.pathname + "?cmp=" + picked.join(","));
+    };
+    $("cReset").onclick = e => { e.preventDefault(); picked = byMeasures.slice(0, 3); mineral = ""; state.year = ""; store("acm-year", ""); $("cYear").value = ""; draw(); };
+    $("cYear").innerHTML = yearOptions();
+    $("cYear").onchange = e => { state.year = e.target.value; store("acm-year", state.year); draw(); };
+    $("cAdd").onclick = () => { picked.push(byMeasures.find(k => !picked.includes(k))); draw(); };
+    draw();
+  }
+
+  /* ---------- minerals and markets: world shares ---------- */
+  function marketPage() {
+    const U = DATA.usgs;
+    const big = n => (n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n));
+    // mode 0 = mine production, 1 = reserves
+    const share = (x, k, mode) => { const world = mode ? U[x].world_res : U[x].world, v = U[x].c[k][mode]; return world && v ? v / world * 100 : null; };
+    let mode = 0;
+
+    const drawMarket = () => {
+      const what = mode ? "reserves" : "production";
+      const list = Object.keys(U).map(x => {
+        const parts = Object.keys(U[x].c).map(k => ({ k, s: share(x, k, mode) })).filter(p => p.s != null).sort((a, b) => b.s - a.s);
+        return { x, parts, total: parts.reduce((t, p) => t + p.s, 0) };
+      }).filter(o => o.parts.length).sort((a, b) => b.total - a.total);
+      $("market").innerHTML = list.map(({ x, parts, total }) => {
+        const ms = M.filter(m => m.minerals.includes(x));
+        const controls = ms.filter(m => m.area === "Trade").length;
+        return `<a class="mk" href="${link({ mineral: x })}"><span class="sym">${sym(x)}</span>
+          <div><div class="mk-name"><b>${esc(x)}</b><span class="meta">${fmtShare(total)} of world ${what} in monitored countries</span></div>
+            <div class="mk-bar">${parts.map((p, i) => `<i class="s${Math.min(i, 2)}" style="width:${p.s}%"
+              data-tip="${esc(ALL_NAMES[p.k])}: ${fmtShare(p.s)} of world ${what} (${big(U[x].c[p.k][mode])} ${U[x].unit})"></i>`).join("")}</div>
+            <div class="mk-lab">${parts.map(p => `<span>${esc(ALL_NAMES[p.k])} <b>${fmtShare(p.s)}</b></span>`).join("")}</div></div>
+          <div class="mk-pol"><span><b>${ms.length}</b> measures</span><span><b>${controls}</b> export controls</span></div></a>`;
+      }).join("");
+      document.querySelectorAll("#mkMode button").forEach((b, i) => { b.classList.toggle("on", i === mode); b.setAttribute("aria-pressed", i === mode); });
+    };
+    document.querySelectorAll("#mkMode button").forEach((b, i) => { b.onclick = () => { mode = i; drawMarket(); }; });
+    drawMarket();
+
+    // scatter: share of world production against number of measures, one dot per country and mineral
+    const pts = [];
+    Object.keys(U).forEach(x => Object.keys(U[x].c).forEach(k => {
+      const s = share(x, k, 0);
+      if (s != null) pts.push({ x, k, s, n: M.filter(m => m.country === k && m.minerals.includes(x)).length });
+    }));
+    const W = 720, H = 380, L = 46, B = 40, T = 14, R = 16;
+    const maxX = Math.max(10, ...pts.map(p => p.s)) * 1.08, topN = Math.max(5, ...pts.map(p => p.n)), maxY = topN * 1.15;
+    const X = v => L + v / maxX * (W - L - R), Y = v => H - B - v / maxY * (H - B - T);
+    const xTicks = [0, 20, 40, 60, 80].filter(v => v < maxX), yTicks = [0, .25, .5, .75, 1].map(f => Math.round(topN * f));
+    $("scatter").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of world production against number of measures, one dot per country and mineral">
+      ${yTicks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" class="tick">${v}</text>`).join("")}
+      ${xTicks.map(v => `<text x="${X(v)}" y="${H - B + 18}" text-anchor="middle" class="tick">${v}%</text>`).join("")}
+      <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" class="axis"/>
+      <text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle" class="tick">Share of world mine production (USGS, 2025 estimate)</text>
+      <text x="12" y="${T}" class="tick">Measures</text>
+      ${pts.map(p => `<circle cx="${X(p.s)}" cy="${Y(p.n)}" r="8" class="dot" tabindex="0" data-go="${link({ country: p.k, mineral: p.x })}"
+          data-tip="${esc(ALL_NAMES[p.k])} · ${esc(p.x)}: ${fmtShare(p.s)} of world production, ${plural(p.n, "measure")}"/>
+        ${p.s > 8 || p.n >= topN * .4 ? `<text x="${X(p.s) + 12}" y="${Y(p.n) + 4}" class="dlab">${esc(ALL_NAMES[p.k])} · ${sym(p.x)}</text>` : ""}`).join("")}</svg>`;
+    // plain click handlers: Quarto's navigation script cannot handle links inside an SVG
+    $("scatter").querySelectorAll(".dot").forEach(d => {
+      d.onclick = () => { location.href = d.dataset.go; };
+      d.onkeydown = e => { if (e.key === "Enter") location.href = d.dataset.go; };
+    });
+  }
+
+  /* ---------- methodology page ---------- */
+  function methodologyPage() {
+    const s = DATA.stats;
+    const steps = [
+      ["1 · Collect", s.retrieved, `Press articles from news search and outlet feeds, plus ${s.official_items} publications from government and state-company websites.`],
+      ["2 · Match", s.candidates, `The headline names one of the ${Object.keys(ALL_NAMES).length} countries and a mining term.`],
+      ["3 · Screen", s.screened, `The full text reports a government body acting on a critical mineral (${s.official_screened} of these are official publications).`],
+      ["4 · Extract & merge", M.length, "Distinct measures, with repeat reports of the same action merged into one."],
+    ];
+    $("funnel").innerHTML = steps.map(([k, n, p]) => `<div class="step"><span class="k">${k}</span><b>${Number(n).toLocaleString()}</b>
+      <span class="track"><i style="width:${Math.max(2, Math.sqrt(n / steps[0][1]) * 100)}%"></i></span><p>${p}</p></div>`).join("");
+    $("asof").textContent = `Articles dated ${fmtDate(s.from)} to ${fmtDate(s.to)}. Site built ${fmtDate(s.built)}. Bar lengths use a square-root scale so the small steps stay visible.`;
+
+    if ($("vInstruments")) $("vInstruments").innerHTML = `<table class="vt"><tr><th>Policy area</th><th>Instrument</th><th>What it covers</th><th class="num">Measures</th></tr>
+      ${V.areas.map(a => { const list = V.instruments.filter(i => i.area === a.name);
+        return list.map((i, j) => `<tr${j ? "" : ' class="first"'}>${j ? "" : `<th rowspan="${list.length}"><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></th>`}
+          <td><a href="${link({ instrument: i.name })}">${esc(i.name)}</a></td><td>${esc(i.desc)}</td><td class="num">${M.filter(m => m.instrument === i.name).length}</td></tr>`).join(""); }).join("")}</table>`;
+    if ($("vStages")) $("vStages").innerHTML = `<table class="vt"><tr><th>Stage</th><th>Meaning</th><th class="num">Measures</th></tr>
+      ${V.stages.map(st => `<tr class="first"><td>${stageMark(st.name)}</td><td>${esc(st.desc)}</td><td class="num">${M.filter(m => m.status === st.name).length}</td></tr>`).join("")}</table>`;
+    if ($("vMinerals")) $("vMinerals").innerHTML = Object.keys(MIN).map(x => `<a class="tag" href="${link({ mineral: x })}"><b>${sym(x)}</b>${esc(x)}</a>`).join("");
+  }
+
+  /* ---------- tooltip ---------- */
+  function showTip(target, x, y) {
+    const tip = $("tip");
+    if (!tip) return;
+    const t = target && target.closest && target.closest("[data-tip]");
+    if (!t) { tip.style.display = "none"; return; }
+    tip.textContent = t.dataset.tip;
+    tip.style.display = "block";
+    tip.style.left = Math.max(8, Math.min(x + 12, innerWidth - tip.offsetWidth - 8)) + "px";
+    tip.style.top = (y + 16 + tip.offsetHeight > innerHeight ? y - tip.offsetHeight - 10 : y + 16) + "px";
+  }
+  document.addEventListener("mousemove", e => showTip(e.target, e.clientX, e.clientY));
+  document.addEventListener("focusin", e => { const r = e.target.getBoundingClientRect(); showTip(e.target, r.left, r.bottom - 8); });
+  document.addEventListener("focusout", () => showTip(null));
+
+  /* ---------- start ---------- */
+  render();
+  if ($("list")) measuresPage();
+  if ($("compare")) comparePage();
+  if ($("market") && DATA.usgs) marketPage();
+  if ($("funnel")) methodologyPage();
+  // The headline dropdowns are sized from their text, so size them again once the web font has arrived.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() =>
+    document.querySelectorAll("h1.sentence select.inl").forEach(fitSelect));
+})();

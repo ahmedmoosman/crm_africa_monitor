@@ -1,0 +1,17 @@
+---
+pagetitle: "Compare · Africa Critical Minerals Policy Monitor"
+---
+
+```{=html}
+<div class="hero small">
+  <div class="kicker">Compare side by side</div>
+  <h1 class="sentence" id="cSentence">Compare the countries</h1>
+  <div class="cline">
+    <label>reported in <select id="cYear"></select></label>
+    <button id="cAdd" class="textbtn">+ Add a country</button>
+    <a href="#" id="cReset" class="textbtn">Reset</a>
+  </div>
+</div>
+<div id="compare"></div>
+<p class="meta" style="margin-top:14px">Bars are shares of each country's own measures, because countries are covered by different numbers of outlets. A measure can have several goals or partners, so those shares can add to more than 100%.</p>
+```
