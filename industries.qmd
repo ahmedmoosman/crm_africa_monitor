@@ -24,9 +24,9 @@ pagetitle: "Minerals & markets · Africa Critical Minerals Policy Monitor"
 ## Policy against supply
 
 ```{=html}
-<p class="sub">One dot per country and mineral. Further right is a larger share of world production; higher is more reported measures. Dots high and to the right are where policy can move world markets.</p>
+<p class="sub">One circle per country and mineral. Colour is the mineral; size is the tonnage mined. Further right is a larger share of world production; higher is more reported measures. Circles high and to the right are where policy can move world markets.</p>
 <div id="scatter"></div>
-<p class="meta">Select a dot to see its measures. Production shares: USGS Mineral Commodity Summaries 2026.</p>
+<p class="meta">Select a circle to see its measures, or a mineral in the key to pick it out. Circle sizes grow with each tenfold rise in tonnage, because bauxite is mined in hundreds of millions of tonnes and tantalum in hundreds; platinum group metals use platinum output. Production: USGS Mineral Commodity Summaries 2026.</p>
 ```
 
 ## By mineral

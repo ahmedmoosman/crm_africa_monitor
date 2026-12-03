@@ -289,8 +289,20 @@ table.mx .tot{text-align:right;color:var(--ink2);white-space:nowrap}
 #scatter .axis{stroke:var(--axis)}
 #scatter .tick{fill:var(--ink2);font-size:12px}
 #scatter .dlab{fill:var(--ink);font-size:12px}
-#scatter .dot{fill:var(--data);stroke:var(--surface);stroke-width:2;cursor:pointer;transition:r .2s}
-#scatter .dot:hover,#scatter .dot:focus{r:11;stroke:var(--brand);outline:0}
+#scatter .dot{fill-opacity:.9;stroke:var(--page);stroke-width:2;cursor:pointer;transition:opacity .2s,stroke .2s}
+#scatter .dot:hover,#scatter .dot:focus{fill-opacity:1;stroke:var(--ink);outline:0}
+#scatter .dim{opacity:.1}
+#scatter .dsym{font:700 9.5px var(--head);pointer-events:none;transition:opacity .2s}
+#scatter .dlab{transition:opacity .2s;paint-order:stroke;stroke:var(--page);stroke-width:3px}
+.sclegend{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 28px;max-width:780px;margin-top:12px}
+.sckeys{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 420px}
+.sckey{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 11px 4px 8px;font-size:13px;cursor:pointer;transition:border-color .15s,background .15s}
+.sckey i{width:11px;height:11px;border-radius:50%;flex:none}
+.sckey:hover,.sckey:focus-visible{border-color:var(--ink);outline:0}
+.sckey.on{background:var(--tag);border-color:var(--ink);font-weight:600}
+.scsize{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink2)}
+.scsize .szc{fill:none;stroke:var(--ink2);stroke-width:1.2}
+.scsize .tick{fill:var(--ink2);font-size:11px}
 
 /* ---------- methodology ---------- */
 .funnel{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}

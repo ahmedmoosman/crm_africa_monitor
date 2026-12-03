@@ -442,29 +442,58 @@
     document.querySelectorAll("#mkMode button").forEach((b, i) => { b.onclick = () => { mode = i; drawMarket(); }; });
     drawMarket();
 
-    // scatter: share of world production against number of measures, one dot per country and mineral
+    // scatter: share of world production against number of measures, one circle per country and mineral.
+    // Colour is the mineral; size is the tonnage mined, on a log scale because tonnages span seven orders of magnitude.
+    // Thirteen hues cannot all be told apart, so larger circles also carry the mineral's symbol and the key picks one mineral out.
+    const HUES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#8a5a33", "#0f6b7a", "#7b8794", "#8a9a00", "#a3236b"];
+    const DARK_TEXT = ["#f2a600", "#ee7fac", "#00b894", "#f47230"];
+    const TONNES = { t: 1, kt: 1e3, "kg platinum": 1e-3 };
+    const names = Object.keys(U), hue = x => HUES[names.indexOf(x) % HUES.length];
+    const radius = t => 5 + Math.max(0, Math.min(1, (Math.log10(t) - 1) / 7.2)) * 15;
+    const tons = t => (t >= 1e6 ? (t / 1e6).toFixed(t < 1e7 ? 1 : 0).replace(/\.0$/, "") + " Mt" : t >= 1e3 ? Math.round(t / 1e3).toLocaleString() + " kt" : Math.round(t).toLocaleString() + " t");
     const pts = [];
-    Object.keys(U).forEach(x => Object.keys(U[x].c).forEach(k => {
+    names.forEach(x => Object.keys(U[x].c).forEach(k => {
       const s = share(x, k, 0);
-      if (s != null) pts.push({ x, k, s, n: M.filter(m => m.country === k && m.minerals.includes(x)).length });
+      if (s != null) pts.push({ x, k, s, t: U[x].c[k][0] * (TONNES[U[x].unit] || 1), n: M.filter(m => m.country === k && m.minerals.includes(x)).length });
     }));
-    const W = 720, H = 380, L = 46, B = 40, T = 14, R = 16;
+    pts.sort((a, b) => b.t - a.t);                               // large circles first, so small ones stay on top
+    const W = 720, H = 400, L = 46, B = 40, T = 26, R = 24;
     const maxX = Math.max(10, ...pts.map(p => p.s)) * 1.08, topN = Math.max(5, ...pts.map(p => p.n)), maxY = topN * 1.15;
     const X = v => L + v / maxX * (W - L - R), Y = v => H - B - v / maxY * (H - B - T);
     const xTicks = [0, 20, 40, 60, 80].filter(v => v < maxX), yTicks = [0, .25, .5, .75, 1].map(f => Math.round(topN * f));
-    $("scatter").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of world production against number of measures, one dot per country and mineral">
+    const sizes = [100, 1e5, 1e8];
+    $("scatter").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of world production against number of measures, one circle per country and mineral, coloured by mineral and sized by tonnage">
       ${yTicks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" class="tick">${v}</text>`).join("")}
       ${xTicks.map(v => `<text x="${X(v)}" y="${H - B + 18}" text-anchor="middle" class="tick">${v}%</text>`).join("")}
       <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" class="axis"/>
       <text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle" class="tick">Share of world mine production (USGS, 2025 estimate)</text>
-      <text x="12" y="${T}" class="tick">Measures</text>
-      ${pts.map(p => `<circle cx="${X(p.s)}" cy="${Y(p.n)}" r="8" class="dot" tabindex="0" data-go="${link({ country: p.k, mineral: p.x })}"
-          data-tip="${esc(ALL_NAMES[p.k])} · ${esc(p.x)}: ${fmtShare(p.s)} of world production, ${plural(p.n, "measure")}"/>
-        ${p.s > 8 || p.n >= topN * .4 ? `<text x="${X(p.s) + 12}" y="${Y(p.n) + 4}" class="dlab">${esc(ALL_NAMES[p.k])} · ${sym(p.x)}</text>` : ""}`).join("")}</svg>`;
+      <text x="12" y="12" class="tick">Measures</text>
+      ${pts.map(p => `<circle cx="${X(p.s)}" cy="${Y(p.n)}" r="${radius(p.t).toFixed(1)}" fill="${hue(p.x)}" class="dot" tabindex="0" data-x="${esc(p.x)}" data-go="${link({ country: p.k, mineral: p.x })}"
+          data-tip="${esc(ALL_NAMES[p.k])} · ${esc(p.x)}: ${tons(p.t)} mined, ${fmtShare(p.s)} of world production, ${plural(p.n, "measure")}"/>
+        ${radius(p.t) >= 12 && sym(p.x).length <= 3 ? `<text x="${X(p.s)}" y="${Y(p.n) + 3.5}" text-anchor="middle" class="dsym" data-x="${esc(p.x)}" fill="${DARK_TEXT.includes(hue(p.x)) ? "#0b0b0b" : "#fff"}">${sym(p.x)}</text>` : ""}`).join("")}
+      ${pts.filter(p => p.s > 8 || p.n >= topN * .4).map(p => `<text x="${X(p.s) + radius(p.t) + 4}" y="${Y(p.n) + 4}" class="dlab" data-x="${esc(p.x)}">${esc(ALL_NAMES[p.k])}${radius(p.t) >= 12 && sym(p.x).length <= 3 ? "" : " · " + sym(p.x)}</text>`).join("")}</svg>
+      <div class="sclegend">
+        <div class="sckeys" role="group" aria-label="Minerals">${names.filter(x => pts.some(p => p.x === x)).map(x =>
+          `<button type="button" class="sckey" data-x="${esc(x)}" aria-pressed="false"><i style="background:${hue(x)}"></i>${esc(x)}</button>`).join("")}</div>
+        <div class="scsize"><span>Tonnes mined in 2025</span><svg viewBox="0 0 230 46" width="230" height="46" aria-hidden="true">
+          ${sizes.map((t, i) => `<circle cx="${[10, 70, 152][i]}" cy="${44 - radius(t) - 1}" r="${radius(t).toFixed(1)}" class="szc"/><text x="${[10, 70, 152][i] + radius(t) + 4}" y="42" class="tick">${tons(t)}</text>`).join("")}</svg></div>
+      </div>`;
     // plain click handlers: Quarto's navigation script cannot handle links inside an SVG
-    $("scatter").querySelectorAll(".dot").forEach(d => {
+    const box = $("scatter");
+    let locked = "";
+    const focusOn = x => box.querySelectorAll(".dot,.dlab,.dsym").forEach(el => el.classList.toggle("dim", !!x && el.dataset.x !== x));
+    box.querySelectorAll(".dot").forEach(d => {
       d.onclick = () => { location.href = d.dataset.go; };
       d.onkeydown = e => { if (e.key === "Enter") location.href = d.dataset.go; };
+    });
+    box.querySelectorAll(".sckey").forEach(b => {
+      b.onmouseenter = b.onfocus = () => focusOn(b.dataset.x);
+      b.onmouseleave = b.onblur = () => focusOn(locked);
+      b.onclick = () => {
+        locked = locked === b.dataset.x ? "" : b.dataset.x;
+        box.querySelectorAll(".sckey").forEach(o => { o.classList.toggle("on", o.dataset.x === locked); o.setAttribute("aria-pressed", String(o.dataset.x === locked)); });
+        focusOn(locked);
+      };
     });
   }
 
