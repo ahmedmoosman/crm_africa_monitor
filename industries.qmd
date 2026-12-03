@@ -1,10 +1,10 @@
 ---
-pagetitle: "Minerals & markets · Africa Critical Minerals Policy Monitor"
+pagetitle: "Markets · Africa Critical Minerals Policy Monitor"
 ---
 
 ```{=html}
 <div class="hero small">
-  <div class="kicker">Minerals &amp; markets</div>
+  <div class="kicker">Markets</div>
   <h1>What is at stake</h1>
   <p>How much of the world's supply each country holds, where governments are most active, and which industries depend on the result.</p>
 </div>
