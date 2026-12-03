@@ -14,7 +14,7 @@ website:
     left:
       - text: Overview
         href: index.qmd
-      - text: Minerals & markets
+      - text: Markets
         href: industries.qmd
       - text: Compare
         href: compare.qmd
