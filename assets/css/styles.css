@@ -506,3 +506,21 @@ svg.goals{display:block;width:100%;min-width:720px;height:auto}
 .gkey i{width:11px;height:11px;border-radius:50%;display:inline-block}
 .gkey i.go{background:#e6cfc0}.gkey i.gi{background:#9a4f24}
 .goals .gn2{font-weight:400;font-size:13px;fill:var(--ink2)}
+
+/* stages: one tick per measure, a panel per country */
+.ticks{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+.tkhead{font:700 20px var(--head);margin:0 0 8px}
+.tkhead b{color:#9a4f24}
+.tkkey{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-bottom:18px}
+.tkkey span{display:inline-flex;align-items:center;gap:6px}
+.tkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px 28px}
+.tkname{font:700 15px var(--head);color:var(--ink);text-decoration:none;display:block}
+.tkname:hover{text-decoration:underline;text-underline-offset:3px}
+.tkp .meta{display:block;font-size:12.5px;margin-bottom:6px}
+.tkrow{display:flex;flex-wrap:wrap;gap:3px}
+.tk{display:inline-block;width:7px;height:20px;border-radius:2px;background:#0b4f52;transition:transform .12s}
+.tk.s2{background:#5aa5a6}.tk.s1{background:#bfdcdc}
+.tk.s0{background:transparent;box-shadow:inset 0 0 0 1px #9aa}
+.pp .tk,.tk.pp{background:#7c3a17}.pp .tk.s2{background:#cf8a63}.pp .tk.s1{background:#efd3c2}
+.pp .tk.s0{background:transparent}
+.tkrow a.tk:hover{transform:scaleY(1.35)}

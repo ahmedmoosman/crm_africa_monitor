@@ -296,6 +296,19 @@
           <span class="k">${s.step} · ${esc(s.name)}</span><b>${n(s.name)}</b><span class="share">${pct(n(s.name), rows.length)}% of measures</span>
           <span class="track"><i style="width:${pct(n(s.name), rows.length)}%"></i></span><p>${esc(s.desc)}</p></a>`).join("")}</div>
         ${rest.length ? `<p class="meta">Outside the cycle: ${rest.join(" · ")}</p>` : ""}`;
+      // one tick per measure, one panel per country (or per policy area when a country is chosen): dark ticks are in effect
+      const keyOf = m => (c ? m.area : m.country), groups = {}; rows.forEach(m => (groups[keyOf(m)] = groups[keyOf(m)] || []).push(m));
+      const live = l => l.filter(m => STEP[m.status] === 3).length;
+      const G = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length), paper = G.filter(k => live(groups[k]) * 2 < groups[k].length);
+      const what = c ? ["policy area", "policy areas"] : ["country", "countries"];
+      if (G.length > 1) $("stages").innerHTML += `<div class="ticks">
+        <h3 class="tkhead">${!paper.length ? `In every ${what[0]}, at least half of the measures are in effect` : `In <b>${paper.length} of ${G.length}</b> ${what[1]}, most measures are still on paper`}</h3>
+        <p class="meta tkkey">One tick per measure <span><i class="tk s3"></i>In effect</span><span><i class="tk s2"></i>Decided</span><span><i class="tk s1"></i>Proposed</span><span><i class="tk s0"></i>Outside the cycle</span>
+          <span><i class="tk s3 pp"></i>${c ? "Areas" : "Countries"} in brown: fewer than half in effect</span></p>
+        <div class="tkgrid">${G.map(k => { const l = [...groups[k]].sort((a, b) => (STEP[b.status] || 0) - (STEP[a.status] || 0)), n = live(l);
+          return `<div class="tkp${paper.includes(k) ? " pp" : ""}"><a class="tkname" href="${link(c ? { area: k, country: c } : { country: k })}">${esc(c ? k : NAMES[k])}</a>
+            <span class="meta">${pct(n, l.length)}% in effect [${n} of ${l.length}]</span>
+            <div class="tkrow">${l.map(m => `<a class="tk s${STEP[m.status] || 0}" href="${link({ q: m.title, country: m.country, year: "", mineral: "" })}" data-tip="${esc(m.title)} · ${esc(m.status)}" aria-label="${esc(m.title)}"></a>`).join("")}</div></div>`; }).join("")}</div></div>`;
     }
 
     if ($("bCoop") && COOP.length) {
