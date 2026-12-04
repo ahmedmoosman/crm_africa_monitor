@@ -265,7 +265,6 @@
           `<div class="cooprow${c === k ? " on" : c ? " dim" : ""}"><span class="cr-name">${esc(NAMES[k])}</span><div class="coopbar thin">${strip(list, k, true)}</div><span class="cr-n">${list.length}</span></div>`; }).join("")}</div>`;
     }
     if ($("bPartner")) $("bPartner").innerHTML = bars(count(rows, partnersOf).slice(0, 10), rows.length, k => link({ q: k, country: c }));
-    if ($("bSource")) $("bSource").innerHTML = bars(count(rows, sourceType), rows.length);
     if ($("bGoal")) $("bGoal").innerHTML = bars(count(rows, m => m.goals || []), rows.length);
 
     if ($("time")) {
@@ -555,6 +554,8 @@
       ${V.areas.map(a => { const list = V.instruments.filter(i => i.area === a.name);
         return list.map((i, j) => `<tr${j ? "" : ' class="first"'}>${j ? "" : `<th rowspan="${list.length}"><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></th>`}
           <td><a href="${link({ instrument: i.name })}">${esc(i.name)}</a></td><td>${esc(i.desc)}</td><td class="num">${M.filter(m => m.instrument === i.name).length}</td></tr>`).join(""); }).join("")}</table>`;
+    if ($("vSourceMix")) { const n = k => M.filter(m => sourceType(m) === k).length;
+      $("vSourceMix").textContent = `Of the ${M.length} measures, ${n("Press only")} rest on press reports alone, ${n("Official source only")} on an official publication alone, and ${n("Press and official source")} on both.`; }
     if ($("vStages")) $("vStages").innerHTML = `<table class="vt"><tr><th>Stage</th><th>Meaning</th><th class="num">Measures</th></tr>
       ${V.stages.map(st => `<tr class="first"><td>${stageMark(st.name)}</td><td>${esc(st.desc)}</td><td class="num">${M.filter(m => m.status === st.name).length}</td></tr>`).join("")}</table>`;
     if ($("vCoop")) $("vCoop").innerHTML = `<table class="vt"><tr><th>Cooperation</th><th>Meaning</th><th class="num">Measures</th></tr>

@@ -62,12 +62,6 @@ pagetitle: "Africa Critical Minerals Policy Monitor"
 <p class="sub">What the measure is meant to achieve, as reported. A measure can have several goals.</p><div id="bGoal"></div>
 ```
 
-## Sources
-
-```{=html}
-<p class="sub">Whether a measure is reported by the press, published by a government body or state company, or both.</p><div id="bSource"></div>
-```
-
 :::
 
 ```{=html}
