@@ -52,7 +52,7 @@ pagetitle: "Methodology · Africa Critical Minerals Policy Monitor"
 ## Cooperation
 
 ```{=html}
-<p>Each measure is marked by whether the government acts alone or with others. The mark is derived from the partner countries named in the reports, so it follows the reporting: a partner the press did not name is not counted. When both an African and a non-African partner are named, the measure counts as with African partners.</p>
+<p>Each measure is marked by whether the government acts alone or with others. The mark is derived from the partner countries named in the reports, so it follows the reporting: a partner the press did not name is not counted. When both an African and a non-African partner are named, the measure counts as with African partners. A company owned in another African country does not make a measure cooperation: only governments, state bodies and regional institutions do.</p>
 <div class="scroll" id="vCoop"></div>
 ```
 
