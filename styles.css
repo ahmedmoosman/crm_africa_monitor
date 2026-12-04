@@ -409,3 +409,13 @@ table.vt .num{text-align:right;font-variant-numeric:tabular-nums;padding-right:0
 .lv-title{flex:1 1 240px;min-width:0}
 .lv-share{color:var(--ink2)}
 @media (max-width:700px){.coopkeys.four{grid-template-columns:repeat(2,minmax(0,1fr))}.lv-ctry{flex-basis:100%}}
+
+/* compare: chip toolbar and header band */
+.tsep{width:1px;height:26px;background:var(--axis);margin:0 10px}
+#cBar .textbtn{margin-left:6px;font-size:15px}
+.crow.top{background:var(--tag);border:1px solid var(--line);border-bottom:2px solid var(--ink);border-radius:12px 12px 0 0;padding:16px 18px 12px;align-items:end}
+.crow.top .chead .meta{font-size:12px;line-height:1.35;font-weight:400;display:block}
+.crow.top .code{display:block;font:400 11px var(--head);letter-spacing:.06em;color:var(--ink2);margin-bottom:2px}
+.crow{padding-left:18px;padding-right:18px}
+.caddcell{height:auto;min-height:52px;justify-content:center;width:100%;font-size:15px;border-radius:10px}
+@media (max-width:700px){.tsep{display:none}.crow{padding-left:0;padding-right:0}}

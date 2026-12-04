@@ -440,11 +440,15 @@
 
     const draw = () => {
       const cols = picked.map(k => ({ k, r: ofCountry(k).filter(m => inYear(m) && (!mineral || m.minerals.includes(mineral))) }));
-      const tpl = `style="grid-template-columns:160px repeat(${cols.length},1fr)"`;
+      const spare = cols.length < 3;                              // room for one more country
+      const tpl = `style="grid-template-columns:160px repeat(${cols.length + (spare ? 1 : 0)},1fr)"`;
+      const period = state.year || (YEARS.length > 1 ? YEARS[0] + "–" + YEARS[YEARS.length - 1] : YEARS[0]);
       const row = (title, note, f) => `<div class="crow" ${tpl}><div class="chead"><b>${title}</b>${note ? `<span class="meta">${note}</span>` : ""}</div>
-        ${cols.map(({ k, r }) => `<div class="ccell"><div class="ccn">${esc(NAMES[k])}</div>${r.length || title === "Measures" ? f(r, k) : '<p class="meta">No measures.</p>'}</div>`).join("")}</div>`;
+        ${cols.map(({ k, r }) => `<div class="ccell"><div class="ccn">${esc(NAMES[k])}</div>${r.length || title === "Measures" ? f(r, k) : '<p class="meta">No measures.</p>'}</div>`).join("")}${spare ? "<div></div>" : ""}</div>`;
       $("compare").innerHTML =
-        `<div class="crow top" ${tpl}><div class="chead"></div>${cols.map(({ k }) => `<div class="ccell"><b>${esc(NAMES[k])}</b></div>`).join("")}</div>` +
+        `<div class="crow top" ${tpl}><div class="chead"><span class="meta">${esc(mineral || "All minerals")} · measures reported ${period}</span></div>
+          ${cols.map(({ k }) => `<div class="ccell"><span class="code">${k}</span><b>${esc(NAMES[k])}</b></div>`).join("")}
+          ${spare ? '<button type="button" class="addbtn caddcell">+ Add a country</button>' : ""}</div>` +
         row("Measures", "", r => `<span class="cnum">${r.length}</span><span class="meta"> from ${plural(sourcesOf(r), "source")}</span>`) +
         row("Stage", "How far measures have got", fixed(STAGES.filter(s => STEP[s]), m => m.status)) +
         row("Policy area", "The lever being pulled", fixed(AREAS, m => m.area)) +
@@ -457,28 +461,25 @@
         row("Most covered", "By number of sources", (r, k) => [...r].sort((a, b) => b.articles.length - a.articles.length).slice(0, 3)
           .map(m => `<div class="cm"><a href="${link({ country: k, q: m.title })}">${esc(m.title)}</a><div class="meta">${esc(m.status)} · ${plural(m.articles.length, "source")}</div></div>`).join(""));
 
-      // the headline is the filter: each underlined part is a dropdown
-      const pickSel = (k, i) => `<select class="inl" data-i="${i}" aria-label="Country ${i + 1}">${CODES.filter(o => o === k || !picked.includes(o))
-        .map(o => `<option value="${o}"${o === k ? " selected" : ""}>${esc(NAMES[o])}</option>`).join("")}${cols.length > 2 ? '<option value="-">— remove from comparison —</option>' : ""}</select>`;
-      const parts = cols.map(({ k }, i) => pickSel(k, i));
-      $("cSentence").innerHTML = `Compare ${parts.length > 2 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : parts.join(" and ")} on
-        <select class="inl" id="cMineral" aria-label="Mineral"><option value="">all minerals</option>${minerals.map(x => `<option value="${esc(x)}"${x === mineral ? " selected" : ""}>${esc(x === "Sector-wide" ? "the whole sector" : x.toLowerCase())}</option>`).join("")}</select>`;
-      $("cSentence").querySelectorAll("select").forEach(el => {
-        fitSelect(el);
-        el.onchange = () => {
-          if (el.id === "cMineral") mineral = el.value;
-          else if (el.value === "-") picked.splice(+el.dataset.i, 1);
-          else picked[+el.dataset.i] = el.value;
-          draw();
-        };
-      });
-      $("cAdd").hidden = picked.length >= 3;
+      // toolbar: one chip per country (a dropdown to swap it, a cross to remove it), then the filters
+      $("cBar").innerHTML = cols.map(({ k }, i) => `<span class="pick"><span class="code">${k}</span>
+          <select data-i="${i}" aria-label="Country ${i + 1}">${CODES.filter(o => o === k || !picked.includes(o))
+            .map(o => `<option value="${o}"${o === k ? " selected" : ""}>${esc(NAMES[o])}</option>`).join("")}</select>
+          ${cols.length > 2 ? `<button type="button" class="x" data-i="${i}" aria-label="Remove ${esc(NAMES[k])}">×</button>` : ""}</span>`).join("") +
+        (spare ? '<button type="button" class="addbtn" id="cAdd">+ Add country</button>' : "") +
+        `<span class="tsep" aria-hidden="true"></span>
+        <label class="ctl"><span>Mineral:</span><select id="cMineral"><option value="">All minerals</option>${minerals.map(x =>
+          `<option value="${esc(x)}"${x === mineral ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
+        <label class="ctl"><span>Reported in:</span><select id="cYear">${yearOptions()}</select></label>
+        <a href="#" id="cReset" class="textbtn">Reset</a>`;
+      $("cBar").querySelectorAll(".pick select").forEach(el => { el.onchange = () => { picked[+el.dataset.i] = el.value; draw(); }; });
+      $("cBar").querySelectorAll(".pick .x").forEach(el => { el.onclick = () => { picked.splice(+el.dataset.i, 1); draw(); }; });
+      document.querySelectorAll("#cAdd,.caddcell").forEach(el => { el.onclick = () => { picked.push(byMeasures.find(k => !picked.includes(k))); draw(); }; });
+      $("cMineral").onchange = e => { mineral = e.target.value; draw(); };
+      $("cYear").onchange = e => { state.year = e.target.value; store("acm-year", state.year); draw(); };
+      $("cReset").onclick = e => { e.preventDefault(); picked = byMeasures.slice(0, 3); mineral = ""; state.year = ""; store("acm-year", ""); draw(); };
       history.replaceState(null, "", location.pathname + "?cmp=" + picked.join(","));
     };
-    $("cReset").onclick = e => { e.preventDefault(); picked = byMeasures.slice(0, 3); mineral = ""; state.year = ""; store("acm-year", ""); $("cYear").value = ""; draw(); };
-    $("cYear").innerHTML = yearOptions();
-    $("cYear").onchange = e => { state.year = e.target.value; store("acm-year", state.year); draw(); };
-    $("cAdd").onclick = () => { picked.push(byMeasures.find(k => !picked.includes(k))); draw(); };
     draw();
   }
 
