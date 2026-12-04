@@ -9,6 +9,9 @@
   /* ---------- data and vocabulary ---------- */
   const M = DATA.measures;
   const V = DATA.vocab;
+  let leversDraw = null, leversW = 0;           // the levers stream is drawn at its card's width, so it is redrawn when that changes
+  if (window.ResizeObserver && document.getElementById("levers")) new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width);
+    if (leversDraw && leversW && Math.abs(w - leversW) > 8) { leversW = w; leversDraw(); } else if (!leversW) leversW = w; }).observe(document.getElementById("levers"));
   const NAMES = DATA.countries;                 // countries with at least one measure
   const ALL_NAMES = DATA.all_countries;         // every monitored country
   const CODES = Object.keys(NAMES);
@@ -234,7 +237,7 @@
         <p class="meta">Counted from measures reported ${state.year ? "in " + state.year : YEARS.length > 1 ? "from " + YEARS[0] + " to " + YEARS[YEARS.length - 1] : "in " + YEARS[0]}. "Sector" holds measures that apply to all mining. Point at a cell for its number; select it to read the measures.</p>`;
     }
 
-    if ($("levers")) {
+    if ($("levers")) { const drawLevers = () => {
       // a stream: measures first reported per quarter (per month within one year), one smoothed band per policy area,
       // centred on a middle line; bands are named inside where thick enough, and the legend underneath lists the instruments
       const HUE = ["#00999c", "#d9a441", "#9a4f24", "#3f6fb5", "#7a9a2e", "#c2557e"];
@@ -244,10 +247,11 @@
       const slots = [...new Set(months.map(slot))];
       const totals = AREAS.map(a => rows.filter(m => m.area === a).length), total = rows.length;
       const grid = AREAS.map(a => slots.map(sl => rows.filter(m => m.area === a && slot(m.first_reported.slice(0, 7)) === sl).length));
+      grid.forEach(g => g.forEach((v, j) => { if (j) g[j] += g[j - 1]; }));          // running totals: the stream widens as measures accumulate
       const stackTop = slots.map((_, j) => grid.reduce((t, g) => t + g[j], 0)), max = Math.max(1, ...stackTop);
       // drawn at the card's own width, so text keeps its size on a phone instead of shrinking with the picture
       const W = Math.max(300, ($("levers").clientWidth || 1000) - 42), small = W < 600;
-      const H = small ? 300 : 380, L = 6, R = W - 6, T = 40, B = 30, n = slots.length, mid = (T + H - B) / 2, k = (H - B - T) * .96 / max;
+      const H = Math.round(Math.min(380, Math.max(250, W * .42))), L = 6, R = W - 6, T = 40, B = 30, n = slots.length, mid = (T + H - B) / 2, k = (H - B - T) * .96 / max;
       const X = j => L + (n > 1 ? j / (n - 1) : .5) * (R - L), Y = v => mid - v * k;
       const curve = pts => pts.map(([x, y], j) => { if (!j) return `${x.toFixed(1)} ${y.toFixed(1)}`; const [px, py] = pts[j - 1], mx = ((px + x) / 2).toFixed(1);
         return `C${mx} ${py.toFixed(1)} ${mx} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }).join("");
@@ -256,37 +260,37 @@
         return { a, i, lo, hi, d: "M" + curve(hi.map((v, j) => [X(j), Y(v)])) + "L" + curve(lo.map((v, j) => [X(j), Y(v)]).reverse()) + "Z" }; });
       const order = [...bands].reverse();                                    // legend runs top to bottom, like the stack
       const lead = AREAS[totals.indexOf(Math.max(...totals))], li = AREAS.indexOf(lead);
-      const years = [...new Set(slots.map(sl => sl.slice(0, 4)))], unit = max >= 40 ? 20 : max >= 12 ? 10 : max >= 6 ? 5 : 1;
+      const years = [...new Set(slots.map(sl => sl.slice(0, 4)))], unit = max >= 200 ? 100 : max >= 80 ? 50 : max >= 40 ? 20 : max >= 12 ? 10 : max >= 6 ? 5 : 1;
       // a name inside each band, at its thickest point, when the band is thick enough to hold it
-      const placed = [], lastOk = n > 5 ? n - 3 : n - 1;                       // keep names off the steep last quarters
-      const names = [...bands].sort((p, q) => totals[q.i] - totals[p.i]).map(b => {
-        const g = grid[b.i].slice(0, lastOk + 1), j = g.indexOf(Math.max(...g)), th = g[j] * k, w = b.a.length * (small ? 6.6 : 7.4);
-        if (small || th < 15 || w > R - L) return "";                         // on a phone the legend names the bands
-        const x = Math.min(Math.max(X(j), L + w / 2 + 4), R - w / 2 - 4), y = Y((b.lo[j] + b.hi[j]) / 2) + 4.5;
-        if (placed.some(o => Math.abs(o.y - y) < 15 && Math.abs(o.x - x) < (o.w + w) / 2 + 6)) return "";
-        placed.push({ x, y, w });
-        return `<text class="ain" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${esc(b.a)}</text>`; }).join("");
+      // a name and share inside each band at its right end, where the band is its full size
+      const names = bands.map(b => {
+        // the label must sit wholly inside the band: thick enough at every slot it covers, at the height of its middle slot
+        const fit = text => { const w = text.length * (small ? 6.3 : 7), x0 = R - 10 - w, j0 = Math.max(0, Math.floor((x0 - L) / (R - L) * (n - 1)));
+          const jm = Math.round((j0 + n - 1) / 2), y = Y((b.lo[jm] + b.hi[jm]) / 2);
+          for (let q = j0; q < n; q++) if (Y(b.hi[q]) > y - 8 || Y(b.lo[q]) < y + 8) return "";
+          return `<text class="ain" x="${R - 10}" y="${(y + 4.5).toFixed(1)}" text-anchor="end">${esc(text)}</text>`; };
+        return fit(`${b.a} · ${pct(totals[b.i], total)}%`) || fit(b.a) || fit(`${pct(totals[b.i], total)}%`); }).join("");
       const j26 = slots.indexOf("2026-Q1"), cov = !oneYear && j26 > 0;
       $("levers").innerHTML = !total ? '<p class="meta">No measures in this selection.</p>' : `
         <p class="cooplead"><b>${esc(lead)}</b> is the lever pulled most: ${pct(totals[li], total)}% of measures [${totals[li]} of ${total}].</p>
-        <svg class="areas" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Measures first reported over time, by policy area">
+        <svg class="areas" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Running total of measures over time, by policy area">
           <defs><linearGradient id="afade" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".1" stop-color="#fff" stop-opacity="1"/></linearGradient>
             <mask id="amask"><rect x="0" y="0" width="${W}" height="${H}" fill="url(#afade)"/></mask></defs>
           ${oneYear ? slots.map((sl, j) => (small && j % 2) ? "" : `<text x="${X(j)}" y="${H - 8}" text-anchor="middle" class="ttick">${new Date(sl + "-15").toLocaleString("en", { month: "short" })}</text>`).join("")
             : years.map(y => { const j = slots.indexOf(y + "-Q1"); return j < 0 ? "" : `<line x1="${X(j)}" x2="${X(j)}" y1="${T}" y2="${H - B + 4}" class="agrid"/><text x="${X(j) + 6}" y="${H - 8}" class="tyr">${y}</text>`; }).join("")}
           ${cov ? `<path class="acov" d="M${L + 2} ${T - 12} V${T - 18} H${X(j26) - 6} V${T - 12}"/>
-            <text class="tnote" x="${small ? L : (L + X(j26)) / 2}" y="${T - 24}" text-anchor="${small ? "start" : "middle"}">Fewer sources before 2026, so the stream is thinner</text>` : ""}
+            <text class="tnote" x="${small ? L : (L + X(j26)) / 2}" y="${T - 24}" text-anchor="${small ? "start" : "middle"}">Fewer sources before 2026, so growth looks slower</text>` : ""}
           <g mask="url(#amask)">${bands.map(b => `<path d="${b.d}" style="fill:${HUE[b.i]}" class="aband" data-i="${b.i}" data-go="${link({ area: b.a, country: c })}"
             data-tip="${esc(b.a)}: ${pct(totals[b.i], total)}% [${plural(totals[b.i], "measure")}]. ${esc(DESC[b.a] || "")}"/>`).join("")}</g>
           ${names}
-          <g class="ascale"><line x1="${R - 2}" x2="${R - 2}" y1="${H - B - 2}" y2="${(H - B - 2 - unit * k).toFixed(1)}"/>
-            <text x="${R - 9}" y="${H - B - 4}" text-anchor="end" class="ttick">${plural(unit, "measure")}</text></g>
+          <g class="ascale"><line x1="${L + 4}" x2="${L + 4}" y1="${H - B - 4}" y2="${(H - B - 4 - unit * k).toFixed(1)}"/>
+            <text x="${L + 12}" y="${H - B - 6}" class="ttick">${plural(unit, "measure")}</text></g>
         </svg>
         <div class="alist">${order.map(b => `<div class="arow" data-i="${b.i}"><a class="aname" href="${link({ area: b.a, country: c })}" data-tip="${esc(DESC[b.a] || "")}"><i style="background:${HUE[b.i]}"></i>${esc(b.a)}</a>
           <span class="anum">${pct(totals[b.i], total)}% <small>[${totals[b.i]}]</small></span>
           <span class="achips">${V.instruments.filter(x => x.area === b.a).map(x => { const q = rows.filter(m => m.instrument === x.name).length;
             return `<a class="tag" href="${link({ instrument: x.name, country: c })}" data-tip="${esc(x.desc)}">${esc(x.name)} <small>[${q}]</small></a>`; }).join("")}</span></div>`).join("")}</div>
-        <p class="meta anote">The stream is as thick as the number of measures first reported each ${oneYear ? "month" : "quarter"}; each colour is a policy area. Point at a row below to pick out its band; select a band or a name to read the measures.</p>`;
+        <p class="meta anote">The stream widens as measures are reported, so its right edge is the total; each colour is a policy area. Point at a row below to pick out its band; select a band or a name to read the measures.</p>`;
       const svg = $("levers").querySelector("svg");
       if (svg) {
         // plain click handlers: Quarto's navigation script cannot handle links inside an SVG
@@ -296,7 +300,8 @@
           r.onmouseleave = () => { svg.classList.remove("hl"); svg.querySelectorAll(".aband.on").forEach(x => x.classList.remove("on")); };
         });
       }
-    }
+    };
+    drawLevers(); leversDraw = drawLevers; }
 
     if ($("stages")) {
       const n = s => rows.filter(m => m.status === s).length;
