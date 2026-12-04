@@ -354,3 +354,28 @@ table.vt .num{text-align:right;font-variant-numeric:tabular-nums;padding-right:0
   .panel-tabset .tab-content{padding:16px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* alone or together */
+.cooplead{font:400 19px/1.4 var(--head);color:var(--ink);margin:2px 0 16px;max-width:760px}
+.cooplead b{font-weight:700;color:var(--top)}
+.coopbar{display:flex;gap:2px;height:34px;border-radius:6px;overflow:hidden}
+.coopbar.thin{height:14px;border-radius:4px;flex:1;min-width:0}
+.cs{min-width:3px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;text-decoration:none;transition:filter .2s}
+.cs:hover{filter:brightness(1.15);color:#fff}
+.c0{background:color-mix(in srgb,var(--ink) 42%,var(--surface))}
+.c1{background:var(--top)}
+.c2{background:var(--data)}
+.coopkeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 26px}
+.coopkey{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s var(--ease),box-shadow .2s}
+.coopkey:hover{border-color:var(--ink);transform:translateY(-2px);box-shadow:0 6px 16px rgba(40,25,15,.08);color:var(--ink)}
+.ck-name{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.ck-name i{width:12px;height:12px;border-radius:3px;flex:none}
+.ck-num{font:700 34px/1.1 var(--head)}
+.coopsub{font:700 15px var(--head);margin:0 0 10px;color:var(--ink)}
+.coopby{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 36px}
+.cooprow{display:flex;align-items:center;gap:12px;font-size:14px;transition:opacity .2s}
+.cooprow.dim{opacity:.4}
+.cooprow.on .cr-name{font-weight:700}
+.cr-name{flex:0 0 104px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-n{flex:0 0 26px;text-align:right;color:var(--ink2);font-size:13px;font-variant-numeric:tabular-nums}
+@media (max-width:700px){.coopkeys{grid-template-columns:1fr}.coopby{grid-template-columns:1fr}.ck-num{font-size:28px}}

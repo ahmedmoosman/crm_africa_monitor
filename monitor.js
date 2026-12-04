@@ -244,7 +244,26 @@
         ${rest.length ? `<p class="meta">Outside the cycle: ${rest.join(" · ")}</p>` : ""}`;
     }
 
-    if ($("bCoop")) $("bCoop").innerHTML = bars(COOP.map(k => [k, rows.filter(m => m.cooperation === k).length]), rows.length, k => link({ cooperation: k, country: c }));
+    if ($("bCoop") && COOP.length) {
+      // one bar split three ways for the selection, the same split as a key, then one thin bar per country
+      const share = (n, t) => (t ? Math.round(n / t * 100) : 0) + "%";
+      const split = list => COOP.map(k => list.filter(m => m.cooperation === k).length);
+      const strip = (list, country, thin) => { const t = list.length; return split(list).map((n, i) => !n ? "" :
+        `<a class="cs c${i}" style="flex:${n} 1 0" href="${link({ cooperation: COOP[i], country })}"
+          data-tip="${esc((country ? NAMES[country] + " · " : "") + COOP[i])}: ${plural(n, "measure")} (${share(n, t)})">${!thin && n / t > .08 ? share(n, t) : ""}</a>`).join(""); };
+      const all = P.filter(m => !onOverview || !state.mineral || m.minerals.includes(state.mineral));   // every country, same period and mineral
+      const n = split(rows), t = rows.length;
+      const lead = !t ? "No measures in this selection." : n[1]
+        ? `<b>${n[1]} of ${t}</b> measures (${share(n[1], t)}) involve another African country or a regional body.`
+        : `<b>None of the ${t}</b> measures involve another African country or a regional body.`;
+      $("bCoop").innerHTML = `<p class="cooplead">${lead}</p>
+        <div class="coopbar">${strip(rows, c)}</div>
+        <div class="coopkeys">${COOP.map((k, i) => `<a class="coopkey" href="${link({ cooperation: k, country: c })}" data-tip="${esc(DESC[k] || "")}">
+          <span class="ck-name"><i class="c${i}"></i>${esc(k)}</span><span class="ck-num">${share(n[i], t)}</span><span class="meta">${plural(n[i], "measure")}</span></a>`).join("")}</div>
+        <h3 class="coopsub">Country by country</h3>
+        <div class="coopby">${byMeasures.map(k => { const list = all.filter(m => m.country === k); return !list.length ? "" :
+          `<div class="cooprow${c === k ? " on" : c ? " dim" : ""}"><span class="cr-name">${esc(NAMES[k])}</span><div class="coopbar thin">${strip(list, k, true)}</div><span class="cr-n">${list.length}</span></div>`; }).join("")}</div>`;
+    }
     if ($("bPartner")) $("bPartner").innerHTML = bars(count(rows, partnersOf).slice(0, 10), rows.length, k => link({ q: k, country: c }));
     if ($("bSource")) $("bSource").innerHTML = bars(count(rows, sourceType), rows.length);
     if ($("bGoal")) $("bGoal").innerHTML = bars(count(rows, m => m.goals || []), rows.length);
