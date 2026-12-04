@@ -371,7 +371,7 @@ table.vt .num{text-align:right;font-variant-numeric:tabular-nums;padding-right:0
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* alone or together */
+/* cooperation panel */
 .cooplead{font:400 19px/1.4 var(--head);color:var(--ink);margin:2px 0 16px;max-width:760px}
 .cooplead b{font-weight:700;color:var(--top)}
 .coopbar{display:flex;gap:2px;height:34px;border-radius:6px;overflow:hidden}
