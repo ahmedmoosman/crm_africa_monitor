@@ -4,13 +4,13 @@ project:
   render:
     - "*.qmd"
   resources:
-    - data.js
-    - monitor.js
+    - data/data.js
+    - assets/js/monitor.js
 
 website:
   title: "Africa Critical Minerals Policy Monitor"
   search: false
-  favicon: favicon.svg
+  favicon: assets/img/favicon.svg
   navbar:
     left:
       - text: Overview
@@ -27,30 +27,12 @@ website:
 format:
   html:
     theme:
-      light: [cosmo, theme.scss]
-      dark: [darkly, theme.scss]
+      light: [cosmo, assets/css/theme.scss]
+      dark: [darkly, assets/css/theme.scss]
     respect-user-color-scheme: false
-    css: styles.css
+    css: assets/css/styles.css
     page-layout: full
     toc: false
     anchor-sections: false
-    include-in-header:
-      text: |
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Ubuntu+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    include-after-body:
-      text: |
-        <footer class="sitefoot"><div class="in">
-          <div>
-            <div class="fbrand">Africa Critical<br>Minerals Monitor</div>
-            <div class="fcopy">© 2026 Africa Critical Minerals Monitor · Curated by <a href="https://ahmedmoosman.github.io">Ahmed M Osman</a></div>
-          </div>
-          <div class="fright">
-            <nav><a href="methodology.html">Methodology</a><a href="measures.html">Measures</a><a href="compare.html">Compare</a></nav>
-            <a class="ftop" href="#" aria-label="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">↑</a>
-          </div>
-        </div></footer>
-        <div id="tip"></div>
-        <script src="data.js"></script>
-        <script src="monitor.js"></script>
+    include-in-header: _includes/head.html
+    include-after-body: _includes/after-body.html
