@@ -598,3 +598,29 @@ a.cg-head:hover{text-decoration:underline;text-underline-offset:3px}
   .wname{font-size:12.5px;margin-bottom:6px}
   .waf.small{gap:2px}
 }
+
+/* levers: one bar per policy area, split into instruments */
+.lv{display:grid;grid-template-columns:200px 92px 1fr;column-gap:16px;row-gap:4px;margin:6px 0 4px}
+.lvrow{display:contents}
+.lvname{display:flex;align-items:center;gap:8px;font:700 15px var(--head);color:var(--ink);text-decoration:none;padding-top:14px}
+.lvname i{width:12px;height:12px;border-radius:3px;flex:none}
+.lvname:hover{text-decoration:underline;text-underline-offset:3px}
+.lvnum{font:700 20px var(--head);color:var(--ink);padding-top:10px;white-space:nowrap}
+.lvnum small{font:400 13px var(--head);color:var(--ink2)}
+.lvtrack{padding-top:12px}
+.lvbar{display:flex;gap:2px;height:22px;border-radius:5px;overflow:hidden;min-width:4px}
+.lvseg{display:block;min-width:3px;transition:filter .15s}
+.lvseg:hover{filter:brightness(1.15) saturate(1.2)}
+.lvins{grid-column:3;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.lvins a{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);text-decoration:none}
+.lvins a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.lvins i{width:9px;height:9px;border-radius:2px}
+.lvins small{color:var(--ink2)}
+.lvrow.none .lvname,.lvrow.none .lvnum{opacity:.45}
+@media (max-width:700px){
+  .lv{grid-template-columns:1fr auto;column-gap:10px}
+  .lvname{padding-top:12px;font-size:14px}
+  .lvnum{font-size:17px}
+  .lvtrack,.lvins{grid-column:1/-1}
+  .lvtrack{padding-top:6px}
+}
