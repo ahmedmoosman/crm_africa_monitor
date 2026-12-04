@@ -505,3 +505,4 @@ svg.goals{display:block;width:100%;min-width:720px;height:auto}
 .gkey{display:inline-flex;align-items:center;gap:6px;margin-right:14px}
 .gkey i{width:11px;height:11px;border-radius:50%;display:inline-block}
 .gkey i.go{background:#e6cfc0}.gkey i.gi{background:#9a4f24}
+.goals .gn2{font-weight:400;font-size:13px;fill:var(--ink2)}
