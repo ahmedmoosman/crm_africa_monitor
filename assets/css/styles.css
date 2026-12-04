@@ -731,3 +731,8 @@ svg.lvstrip{display:block;max-width:100%;height:auto;margin:10px auto 0}
 .lvitem:hover .lv-title{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .lvitem .lv-title{grid-column:1/-1}
 .lvitem>:last-child{grid-column:1/-1;justify-self:start;margin-top:3px}
+
+/* dataset box: how far the numbers can be trusted */
+.hero .databox p.dnote{margin:10px 0 0;max-width:none;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--ink2)}
+.dnote b{color:var(--ink)}
+.dnote a{white-space:nowrap}

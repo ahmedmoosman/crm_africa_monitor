@@ -16,6 +16,7 @@ pagetitle: "Africa Critical Minerals Policy Monitor"
     <div class="databox">
       <div class="dhead"><span><i></i>Dataset</span><label>Reported in <select id="hYear"></select></label></div>
       <div class="dgrid" id="dataset"></div>
+      <p class="dnote" id="datanote"></p>
     </div>
   </div>
   <div class="heatcard">

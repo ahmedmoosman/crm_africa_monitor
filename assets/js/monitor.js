@@ -181,8 +181,17 @@
         el.onchange = () => { state[k] = el.value; remember(state.country); store("acm-year", state.year); render(); };
       });
       $("dataset").innerHTML = [[rows.length, "measures"], [sourcesOf(rows), "sources cited"],
-        [new Set(rows.map(m => m.country)).size, "countries"], [count(rows, m => m.minerals.filter(x => x !== "Sector-wide")).length, "minerals"]]
+        [new Set(rows.map(m => m.country)).size, c ? "country" : `of ${Object.keys(ALL_NAMES).length} countries`],
+        [count(rows, m => m.minerals.filter(x => x !== "Sector-wide")).length, state.mineral ? "mineral" : `of ${Object.keys(MIN).filter(x => x !== "Sector-wide").length} minerals`]]
         .map(([n, l]) => `<div><b>${n.toLocaleString()}</b> ${l}</div>`).join("");
+      if ($("datanote")) {
+        const list = a => (a.length > 1 ? a.slice(0, -1).join(", ") + " or " + a[a.length - 1] : a[0]);
+        const none = [...Object.keys(ALL_NAMES).filter(k => !M.some(m => m.country === k)).map(k => ALL_NAMES[k]),
+          ...Object.keys(MIN).filter(x => x !== "Sector-wide" && !M.some(m => m.minerals.includes(x))).map(x => x.toLowerCase())];
+        const top = Object.entries(rows.reduce((o, m) => { o[m.country] = (o[m.country] || 0) + 1; return o; }, {})).sort((x, y) => y[1] - x[1]).slice(0, 2);
+        const single = rows.filter(m => m.articles.length === 1).length;
+        $("datanote").innerHTML = !rows.length ? "" : `<b>Read with care.</b> ${!c && top.length === 2 ? `${pct(top[0][1] + top[1][1], rows.length)}% of these measures come from ${[0, 1].map(i => (top[i][0] === "CD" ? "the " : "") + esc(NAMES[top[i][0]])).join(" and ")}, the two countries read most closely. ` : ""}${pct(single, rows.length)}% rest on a single source. An AI model read the sources and classified each measure; every one links to the passages it rests on.${none.length ? ` No measure was found for ${esc(list(none))}.` : ""} <a href="methodology.html">How to read the numbers</a>`;
+      }
       $("hSearch").onsubmit = e => { e.preventDefault(); location.href = link({ q: $("hq").value.trim(), country: c }); };
     }
 
@@ -390,7 +399,7 @@
       const unrated = W.filter(m => m.weight.band === "Not rated"), noFig = rated.filter(m => !sh(m)).length;
       $("leverage").innerHTML = !t ? `<p class="cooplead">${lead}</p>` : `<div class="scpanel lvpanel">
         <p class="schead"><b>${pct(n[0] + n[1], t)}%</b> of export controls come from a country that mines 10% or more of the world's supply of the mineral it restricts <span class="lvn">[${n[0] + n[1]} of ${t}]</span>.</p>
-        <p class="scsub">Each square is one export control, placed at the country's share of world mine production. Below the 10% line a control is unlikely to move prices.</p>
+        <p class="scsub">Each square is one export control, placed at the country's share of world mine production. In the study the bands come from, controls by suppliers below about 10% did not raise prices.</p>
         <svg class="lvstrip" width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}" role="img" aria-label="Export controls by the country's share of world mine production">
           ${zones.map(([a, b2, i, name]) => `<rect class="lvzone z${i}" x="${X(a).toFixed(1)}" y="${T - 26}" width="${(X(b2) - X(a)).toFixed(1)}" height="${base - T + 26}"/>
             <text class="axname z${i}" x="${(X(a) + 8).toFixed(1)}" y="${T - 10}">${small ? name : name + " supplier"}</text>`).join("")}
@@ -416,7 +425,9 @@
       let R = Object.keys(rt).sort((x, y) => rt[y] - rt[x]);
       if (R.length > 8) { const rest = R.slice(7); R = R.slice(0, 7).concat("Other"); rt.Other = 0;
         rest.forEach(r => { rt.Other += rt[r]; P.forEach(p => { if (cell[p + "|" + r]) cell[p + "|Other"] = (cell[p + "|Other"] || 0) + cell[p + "|" + r]; }); }); }
-      const tot = P.reduce((t, p) => t + tally[p], 0), rName = r => (c || r === "Other" ? (r === "Other" ? "Other countries" : r) : NAMES[r]);
+      const tot = P.reduce((t, p) => t + tally[p], 0), np = rows.filter(m => partnersOf(m).length).length, rm = {};   // np: measures that name a partner
+      rows.forEach(m => { if (partnersOf(m).some(p => P.includes(p))) { const r0 = rightOf(m), r = R.includes(r0) ? r0 : "Other"; rm[r] = (rm[r] || 0) + 1; } });
+      const rName = r => (c || r === "Other" ? (r === "Other" ? "Other countries" : r) : NAMES[r]);
       const W = 1000, H = 60 + Math.max(P.length, R.length) * 44, T = 34, G = 10, LX = 250, RX = 750, BW = 12;
       const k = (H - T - 14 - G * (Math.max(P.length, R.length) - 1)) / (tot || 1);
       const place = (keys, size) => { const span = keys.reduce((t, x) => t + size(x) * k, 0) + G * (keys.length - 1); let y = T + (H - T - 14 - span) / 2; return keys.map(x => { const o = { key: x, y, h: size(x) * k, at: y }; y += o.h + G; return o; }); };
@@ -424,18 +435,18 @@
       const ribbons = Ln.map(l => `<g class="fg">${Rn.map(rn => { const n = cell[l.key + "|" + rn.key]; if (!n) return ""; const h = n * k, y0 = l.at, y1 = rIdx[rn.key].at; l.at += h; rIdx[rn.key].at += h;
         const x0 = LX + BW, x1 = RX, mx = (x0 + x1) / 2, f = v => v.toFixed(1);
         return `<path class="fl" d="M${x0} ${f(y0)}C${mx} ${f(y0)} ${mx} ${f(y1)} ${x1} ${f(y1)}V${f(y1 + h)}C${mx} ${f(y1 + h)} ${mx} ${f(y0 + h)} ${x0} ${f(y0 + h)}Z"
-          data-go="${link(rn.key === "Other" ? { q: l.key } : c ? { q: l.key, country: c, area: rn.key } : { q: l.key, country: rn.key })}" data-tip="${esc(l.key)} and ${esc(rName(rn.key))}: ${pct(n, tot)}% [${plural(n, "measure")}]"/>`; }).join("")}
+          data-go="${link(rn.key === "Other" ? { q: l.key } : c ? { q: l.key, country: c, area: rn.key } : { q: l.key, country: rn.key })}" data-tip="${esc(l.key)} and ${esc(rName(rn.key))}: ${pct(n, np)}% [${plural(n, "measure")}]"/>`; }).join("")}
         <rect class="fnode" x="${LX}" y="${l.y.toFixed(1)}" width="${BW}" height="${Math.max(l.h, 1.5).toFixed(1)}" rx="3"/>
-        <text class="flab" x="${LX - 12}" y="${(l.y + l.h / 2 + 5).toFixed(1)}" text-anchor="end" data-go="${link({ q: l.key, country: c })}"><tspan class="atb">${esc(l.key)}</tspan> · ${pct(tally[l.key], tot)}% [${tally[l.key]}]</text></g>`).join("");
+        <text class="flab" x="${LX - 12}" y="${(l.y + l.h / 2 + 5).toFixed(1)}" text-anchor="end" data-go="${link({ q: l.key, country: c })}"><tspan class="atb">${esc(l.key)}</tspan> · ${pct(tally[l.key], np)}% [${tally[l.key]}]</text></g>`).join("");
       $("bPartner").innerHTML = !P.length ? '<p class="meta">No foreign partner is named in this selection.</p>' : `
-        <p class="cooplead">${P[1] && tally[P[1]] === tally[P[0]] ? `<b>${esc(P[0])}</b> and <b>${esc(P[1])}</b> are named most often: ${pct(tally[P[0]], tot)}% each [${plural(tally[P[0]], "measure")}].` : `<b>${esc(P[0])}</b> is named most often: ${pct(tally[P[0]], tot)}% [${plural(tally[P[0]], "measure")}].`}</p>
+        <p class="cooplead">${P[1] && tally[P[1]] === tally[P[0]] ? `<b>${esc(P[0])}</b> and <b>${esc(P[1])}</b> are named most often: each in ${pct(tally[P[0]], np)}% of the ${plural(np, "measure")} that name a foreign partner [${tally[P[0]]}].` : `<b>${esc(P[0])}</b> is named most often: in ${pct(tally[P[0]], np)}% of the ${plural(np, "measure")} that name a foreign partner [${tally[P[0]]}].`}</p>
         <div class="scroll"><svg class="flow" viewBox="0 0 ${W} ${H}" role="img" aria-label="Foreign partners and ${c ? "the policy areas" : "the countries"} they are named in">
           <text class="fhead" x="${LX + BW}" y="16" text-anchor="end">Foreign partner</text><text class="fhead" x="${RX}" y="16">${c ? "Policy area" : "Country"}</text>
           ${ribbons}
           ${Rn.map(n => `<rect class="fnode r" x="${RX}" y="${n.y.toFixed(1)}" width="${BW}" height="${Math.max(n.h, 1.5).toFixed(1)}" rx="3"/>
-            <text class="flab" x="${RX + BW + 12}" y="${(n.y + n.h / 2 + 5).toFixed(1)}" ${n.key === "Other" ? "" : `data-go="${link(c ? { area: n.key, country: c } : { country: n.key })}"`}><tspan class="atb">${esc(rName(n.key))}</tspan> · ${pct(rt[n.key], tot)}% [${rt[n.key]}]</text>`).join("")}
+            <text class="flab" x="${RX + BW + 12}" y="${(n.y + n.h / 2 + 5).toFixed(1)}" ${n.key === "Other" ? "" : `data-go="${link(c ? { area: n.key, country: c } : { country: n.key })}"`}><tspan class="atb">${esc(rName(n.key))}</tspan> · ${pct(rm[n.key] || 0, np)}% [${rm[n.key] || 0}]</text>`).join("")}
         </svg></div>
-        <p class="meta anote">A thicker ribbon means more measures. Only the top ${Math.min(8, P.length)} partners are shown, and percentages are shares of what is shown. Select a ribbon to read its measures.</p>`;
+        <p class="meta anote">A thicker ribbon means more measures. Percentages are shares of the ${plural(np, "measure")} that name a foreign partner; a measure can name several partners, so they can add to more than 100%. Only the top ${Math.min(8, P.length)} partners are drawn. Select a ribbon to read its measures.</p>`;
     }
     if ($("bGoal")) {
       // circles on a shelf: the outer circle is every measure with the goal, the inner one those already in effect
@@ -708,7 +719,7 @@
       return `<g class="dlab" data-x="${esc(p.x)}"><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="3"/><text x="${(x + 7).toFixed(1)}" y="${(y + 12.8).toFixed(1)}">${esc(text)}</text></g>`; }).join("");
     $("scatter").innerHTML = `<div class="scpanel">
       ${lead ? `<p class="schead"><b>${esc(ALL_NAMES[lead.k])}</b> mines <b>${fmtShare(lead.s)}</b> of the world's <b style="color:${hue(lead.x)}">${esc(lead.x.toLowerCase())}</b> and has ${plural(lead.n, "measure")} on it.</p>
-      <p class="scsub">Squares high and to the right are where policy can move world markets.</p>` : ""}
+      <p class="scsub">Squares high and to the right are where a large supplier is also an active one.</p>` : ""}
       <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of world production against number of measures, one square per country and mineral, coloured by mineral and sized by tonnage">
       <text x="${small ? 0 : L - 40}" y="14" class="axname">Measures</text>
       <text x="${W - R}" y="${H - 6}" text-anchor="end" class="axname">${small ? "Share of world production" : "Share of world mine production"}</text>
