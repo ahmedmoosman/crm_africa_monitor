@@ -26,7 +26,7 @@ pagetitle: "Africa Critical Minerals Policy Monitor"
 </div>
 
 <h2 class="sec">What kind of lever is the government pulling?</h2>
-<p class="sub">Every measure is one instrument, and instruments fall into six policy areas. Select a bar to see the measures behind it.</p>
+<p class="sub">Every measure is one instrument, and instruments fall into six policy areas. The chart shows how each area has grown; the instruments are listed underneath.</p>
 <div class="card" id="levers"></div>
 
 <h2 class="sec">How far have they got?</h2>

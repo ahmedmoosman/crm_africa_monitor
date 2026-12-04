@@ -419,3 +419,50 @@ table.vt .num{text-align:right;font-variant-numeric:tabular-nums;padding-right:0
 .crow{padding-left:18px;padding-right:18px}
 .caddcell{height:auto;min-height:52px;justify-content:center;width:100%;font-size:15px;border-radius:10px}
 @media (max-width:700px){.tsep{display:none}.crow{padding-left:0;padding-right:0}}
+
+/* timeline as a lollipop chart */
+svg.lolli{display:block;width:100%;min-width:680px;height:auto}
+.lolli .tref{stroke-width:1;opacity:.55}
+.lolli .tbase{stroke:var(--ink);stroke-width:1.2}
+.lolli .ttick{font-size:12px;fill:var(--ink2)}
+.lolli .tyr{font:700 15px var(--head);fill:var(--ink)}
+.lolli .tval{font-size:12px;font-weight:600;fill:var(--ink)}
+.lolli .lol line{stroke-width:1.6;stroke-linecap:round}
+.lolli .lol circle{stroke-width:0;transition:r .15s}
+.lolli .lol.part line{stroke-dasharray:3 3}
+.lolli .lol.part circle{fill:var(--surface);stroke-width:2}
+.lolli .thit{fill:transparent}
+.lolli .lol:hover circle{r:7}
+.lolli .lol:hover .thit{fill:var(--wash)}
+.lolli .tnote{font-size:12.5px;fill:var(--ink2)}
+.lolli .tnb{font-weight:700;fill:var(--ink)}
+.lolli .tarrow{fill:none;stroke:var(--ink);stroke-width:1.1}
+.lolli .tarrhead{fill:var(--ink)}
+.lg.open{width:10px;height:10px;border-radius:50%;background:var(--surface);border:2px solid var(--data)}
+
+/* levers as a stacked area with labelled arrows */
+svg.areas{display:block;width:100%;min-width:760px;height:auto}
+.areas .atitle{font:400 21px var(--head);fill:var(--ink)}
+.areas .atb{font-weight:700}
+.areas .agrid{stroke:var(--line);stroke-dasharray:3 4}
+.areas .tbase{stroke:var(--ink);stroke-width:1.2}
+.areas .ttick{font-size:12px;fill:var(--ink2)}
+.areas .tyr{font:700 14px var(--head);fill:var(--ink)}
+.areas .aband{stroke:var(--surface);stroke-width:1.5;stroke-linejoin:round;cursor:pointer;transition:opacity .2s}
+.areas:hover .aband{opacity:.55}
+.areas .aband:hover{opacity:1}
+.areas .aelbow{fill:none;stroke-width:1.4}
+.areas .tarrhead{fill:var(--ink2)}
+.areas .alab{font-size:13.5px;fill:var(--ink);cursor:pointer}
+.areas .alab:hover .atb{text-decoration:underline}
+.anote{margin:6px 0 16px}
+.alist{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:16px}
+.arow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.aname{flex:0 0 190px;display:flex;align-items:center;gap:8px;font:700 15px var(--head);color:var(--ink);text-decoration:none}
+.aname:hover{text-decoration:underline;color:var(--ink)}
+.aname i{width:12px;height:12px;border-radius:3px;flex:none}
+.achips{display:flex;flex-wrap:wrap;gap:6px}
+.achips a.tag{text-decoration:none;color:var(--ink);transition:box-shadow .15s}
+.achips a.tag:hover{box-shadow:0 0 0 1.5px var(--ink)}
+.achips a.tag b{margin-left:4px}
+@media (max-width:700px){.aname{flex-basis:100%}}
