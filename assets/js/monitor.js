@@ -331,16 +331,20 @@
       const best = [...byMeasures].sort((x, y) => shareAf(y) - shareAf(x))[0];
       const lead = !t ? "No measures in this selection." : `Most often a government acts <b>${rank[0]}</b>, then ${rank[1]}; acting ${rank[2]} is the rarest.`
         + (!c && best && shareAf(best) > 0 ? ` <b>${esc(NAMES[best])}</b> works with African neighbours more than any other country.` : "");
-      const dots = (list, i) => list.filter(m => m.cooperation === COOP[i]).map(m =>
-        `<a class="cd c${i}" href="${link({ q: m.title, country: m.country, year: "", mineral: "" })}" data-tip="${esc(NAMES[m.country])} · ${esc(m.title)}" aria-label="${esc(m.title)}"></a>`).join("");
-      $("bCoop").innerHTML = `<p class="cooplead">${lead}</p>
-        <div class="cgrid">
-          <div class="cg-head"></div>${COOP.map((k, i) => `<a class="cg-head" href="${link({ cooperation: k, country: c })}" data-tip="${esc(DESC[k] || "")}"><i class="c${i}"></i>${esc(k)}</a>`).join("")}
-          ${byMeasures.map(k => { const list = all.filter(m => m.country === k); return !list.length ? "" :
-            `<div class="cg-row${c === k ? " on" : c ? " dim" : ""}"><a class="cg-name" href="${link({ country: k })}">${esc(NAMES[k])}</a>
-              ${COOP.map((_, i) => `<div class="cg-cell">${dots(list, i)}</div>`).join("")}</div>`; }).join("")}
-        </div>
-        <p class="meta anote">Each dot is one measure. Point at a dot to see which; select it to open it, or select a column heading for the full list.</p>`;
+      // waffles: squares split by largest remainder, so each square is a fixed share of the measures
+      const waffle = (list, cells, cls, country) => { const v = split(list), T = list.length || 1, raw = v.map(x => x / T * cells), out = raw.map(Math.floor);
+        raw.map((x, i) => [x - out[i], i]).sort((p, q) => q[0] - p[0]).slice(0, cells - out.reduce((x, y) => x + y, 0)).forEach(([, i]) => out[i]++);
+        return `<div class="waf ${cls}">${out.map((k, i) => Array.from({ length: k }, () => `<a class="wq c${i}" href="${link({ cooperation: COOP[i], country })}"
+          data-tip="${esc((country ? NAMES[country] + " · " : "") + COOP[i])}: ${share(v[i], T)}"></a>`).join("")).join("")}</div>`; };
+      const afShare = l => (l.length ? split(l)[1] / l.length : 0), outShare = l => (l.length ? split(l)[2] / l.length : 0);
+      const cards = byMeasures.map(k => [k, all.filter(m => m.country === k)]).filter(([, l]) => l.length)
+        .sort((x, y) => afShare(y[1]) - afShare(x[1]) || outShare(y[1]) - outShare(x[1]));
+      $("bCoop").innerHTML = `<div class="whero">${waffle(rows, 100, "big", c)}
+          <div><p class="cooplead">${lead}</p>
+            <div class="wkey">${COOP.map((k, i) => `<a href="${link({ cooperation: k, country: c })}" data-tip="${esc(DESC[k] || "")}"><i class="c${i}"></i>${esc(k)}</a>`).join("")}</div>
+            <p class="meta">Each square is one hundredth of the measures. Point at a square for the share; select it to read the measures.</p></div></div>
+        <h3 class="coopsub">Country by country <span class="meta">· each square is about one twentieth of a country's measures</span></h3>
+        <div class="wcards">${cards.map(([k, l]) => `<div class="wcard${c === k ? " on" : c ? " dim" : ""}"><a class="wname" href="${link({ country: k })}">${esc(NAMES[k])}</a>${waffle(l, 20, "small", k)}</div>`).join("")}</div>`;
     }
     if ($("leverage") && WEIGHTS.length) {
       // every export control with a market weight, whatever the country and year filters say

@@ -41,7 +41,7 @@ pagetitle: "Africa Critical Minerals Policy Monitor"
 ## Cooperation
 
 ```{=html}
-<p class="sub">Whether a government acts by itself, with other African countries, or with partners from outside Africa. Each dot is one measure.</p><div id="bCoop"></div>
+<p class="sub">Whether a government acts by itself, with other African countries, or with partners from outside Africa.</p><div id="bCoop"></div>
 ```
 
 ## Timeline
