@@ -2,10 +2,6 @@
 
 Government policy measures on critical minerals in 15 African countries, 2023–2026, as reported by the press and official sources.
 
-## Live site
-
-https://ahmedmoosman.github.io/crm_africa_monitor/
-
 ## Folder structure
 
 ```
@@ -24,16 +20,6 @@ _includes/head.html       Font links added to the head of every page
 _includes/after-body.html Footer and script tags added to every page
 .github/workflows/publish.yml  Build and deploy workflow
 ```
-
-The .qmd pages stay at the top level so page URLs do not change.
-
-## Build locally
-
-Install Quarto 1.10.19, then run `quarto render` in this folder and open `_site/index.html`. Or run `quarto preview` to browse the site with live reload.
-
-## Publishing
-
-Every push to main runs `.github/workflows/publish.yml`, which renders the site and deploys it to GitHub Pages.
 
 ## Data
 
