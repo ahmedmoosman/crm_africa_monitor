@@ -524,3 +524,18 @@ svg.goals{display:block;width:100%;min-width:720px;height:auto}
 .pp .tk,.tk.pp{background:#7c3a17}.pp .tk.s2{background:#cf8a63}.pp .tk.s1{background:#efd3c2}
 .pp .tk.s0{background:transparent}
 .tkrow a.tk:hover{transform:scaleY(1.35)}
+
+/* stages: split bar in the tick shades */
+.cs.st3{background:#0b4f52}.cs.st2{background:#5aa5a6}.cs.st1{background:#bfdcdc;color:var(--ink)}
+.cs.st1:hover{color:var(--ink)}
+#stages .ck-name i.tk{width:7px;height:16px}
+#stages .ck-num small{font:400 15px var(--head);color:var(--ink2)}
+#stages .coopkeys{margin-bottom:12px}
+@media (max-width:700px){
+  #stages .coopkeys{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  #stages .coopkey{padding:10px 10px 12px}
+  #stages .coopkey .meta{display:none}
+  #stages .ck-name{font-size:13px}
+  #stages .ck-num{font-size:24px}
+  #stages .ck-num small{display:block;font-size:13px}
+}

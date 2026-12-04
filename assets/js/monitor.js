@@ -292,9 +292,13 @@
       const n = s => rows.filter(m => m.status === s).length;
       const steps = V.stages.filter(s => s.step);
       const rest = V.stages.filter(s => !s.step && n(s.name)).map(s => `<a href="${link({ stage: s.name, country: c })}" data-tip="${esc(s.desc)}">${esc(s.name)} ${n(s.name)}</a>`);
-      $("stages").innerHTML = `<div class="pipe">${steps.map(s => `<a class="pstep" href="${link({ stage: s.name, country: c })}">
-          <span class="k">${s.step} · ${esc(s.name)}</span><b>${n(s.name)}</b><span class="share">${pct(n(s.name), rows.length)}% of measures</span>
-          <span class="track"><i style="width:${pct(n(s.name), rows.length)}%"></i></span><p>${esc(s.desc)}</p></a>`).join("")}</div>
+      // one bar split by stage, in the same teal shades as the ticks below, then a key per stage
+      const done = n("In effect"), order = [...steps].reverse();          // in effect first, as in the ticks
+      $("stages").innerHTML = `<p class="cooplead"><b>${pct(done, rows.length)}%</b> of measures are in effect [${done} of ${rows.length}]; the rest are still on paper.</p>
+        <div class="coopbar">${order.map(s => `<a class="cs st${s.step}" style="flex:${n(s.name)} 1 0" href="${link({ stage: s.name, country: c })}"
+          data-tip="${esc(s.name)}: ${pct(n(s.name), rows.length)}% [${plural(n(s.name), "measure")}]">${n(s.name) / rows.length > .07 ? pct(n(s.name), rows.length) + "%" : ""}</a>`).join("")}</div>
+        <div class="coopkeys">${order.map(s => `<a class="coopkey" href="${link({ stage: s.name, country: c })}">
+          <span class="ck-name"><i class="tk s${s.step}"></i>${esc(s.name)}</span><span class="ck-num">${pct(n(s.name), rows.length)}% <small>[${n(s.name)}]</small></span><span class="meta">${esc(s.desc)}</span></a>`).join("")}</div>
         ${rest.length ? `<p class="meta">Outside the cycle: ${rest.join(" · ")}</p>` : ""}`;
       // one tick per measure, one panel per country (or per policy area when a country is chosen): dark ticks are in effect
       const keyOf = m => (c ? m.area : m.country), groups = {}; rows.forEach(m => (groups[keyOf(m)] = groups[keyOf(m)] || []).push(m));
