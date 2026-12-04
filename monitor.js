@@ -269,15 +269,32 @@
     if ($("bGoal")) $("bGoal").innerHTML = bars(count(rows, m => m.goals || []), rows.length);
 
     if ($("time")) {
+      // one group of monthly columns per year, on a shared scale; the busiest month is picked out
       const months = DATA.stats.months.filter(mo => !state.year || mo.startsWith(state.year));
-      const long = months.length > 14;
       const perMonth = months.map(mo => rows.filter(m => m.first_reported.slice(0, 7) === mo).length);
-      const max = Math.max(1, ...perMonth);
+      const max = Math.max(1, ...perMonth), peak = perMonth.indexOf(max), total = perMonth.reduce((x, y) => x + y, 0);
       const name = (mo, f) => new Date(mo + "-15").toLocaleString("en", { month: f });
-      $("time").innerHTML = `<div class="cols">${perMonth.map((n, i) => `<div class="col" data-tip="${name(months[i], "long")} ${months[i].slice(0, 4)}: ${plural(n, "measure")}">
-          <span>${long ? "" : n || ""}</span><i style="height:${n / max * 100}%"></i></div>`).join("")}</div>
-        <div class="xl${long ? " long" : ""}">${months.map(mo => `<span>${long ? (mo.endsWith("-01") ? mo.slice(0, 4) : "") : name(mo, "short")}</span>`).join("")}</div>`;
-      $("time").classList.toggle("long", long);
+      const years = [...new Set(months.map(mo => mo.slice(0, 4)))], many = years.length > 1;
+      const perYear = years.map(y => perMonth.reduce((t, n, i) => t + (months[i].startsWith(y) ? n : 0), 0));
+      const top = perYear.indexOf(Math.max(...perYear));
+      const step = max <= 10 ? 5 : max <= 30 ? 10 : 20, ticks = [];
+      for (let v = step; v <= max; v += step) ticks.push(v);
+      const building = (DATA.stats.built || "").slice(0, 7);          // the month the data was built in is incomplete
+      const lead = !total ? "No measures were first reported in this period."
+        : many ? `<b>${perYear[top]} of ${total}</b> measures were first reported in ${years[top]}. Earlier years are covered more thinly, so part of the rise is coverage, not policy.`
+        : `<b>${name(months[peak], "long")}</b> was the busiest month of ${years[0]}, with ${plural(max, "measure")} first reported.`;
+      $("time").innerHTML = `<p class="cooplead">${lead}</p>
+        <div class="tchart">
+          <div class="tgrid">${ticks.map(v => `<span style="bottom:${v / max * 100}%"><em>${v}</em></span>`).join("")}</div>
+          ${years.map((y, yi) => `<div class="tyear" style="flex:${months.filter(mo => mo.startsWith(y)).length}">
+            <div class="cols">${months.map((mo, i) => !mo.startsWith(y) ? "" : `<div class="col${i === peak && total ? " peak" : ""}${mo === building ? " part" : ""}"
+                data-tip="${name(mo, "long")} ${y}: ${plural(perMonth[i], "measure")} first reported${mo === building ? " so far (month in progress)" : ""}">
+              <span>${i === peak && total ? (many ? name(mo, "short") + " " + y + " · " : "") + perMonth[i] : many ? "" : perMonth[i] || ""}</span><i style="height:${perMonth[i] / max * 100}%"></i></div>`).join("")}</div>
+            ${many ? "" : `<div class="xl">${months.map(mo => `<span>${name(mo, "short")}</span>`).join("")}</div>`}
+            <div class="tylab"><b>${y}</b><span>${plural(perYear[yi], "measure")}</span></div></div>`).join("")}
+        </div>
+        <div class="hlegend"><span><i class="lg top"></i>Busiest month</span>${months.includes(building) ? '<span><i class="lg part"></i>Month in progress</span>' : ""}
+          <span>Each column is one month; point at it for the number.</span></div>`;
     }
 
     if ($("top")) {

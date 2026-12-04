@@ -157,8 +157,24 @@ a.bar:hover .bar-l{text-decoration:underline 1px}
 .col:hover i{box-shadow:0 0 0 2px var(--brand)}
 .xl{display:flex;gap:8px;padding:6px 4px 0;font-size:12px;color:var(--ink2)}
 .xl span{flex:1;text-align:center}
-#time.long .cols,.xl.long{gap:2px}
-.xl.long span{text-align:left;white-space:nowrap;overflow:visible;font-weight:600}
+/* timeline: a group of columns per year */
+.tchart{position:relative;display:flex;gap:0;padding-top:26px;margin-left:26px}
+.tgrid{position:absolute;left:0;right:0;top:26px;height:210px;pointer-events:none}
+.tgrid span{position:absolute;left:0;right:0;border-top:1px dashed var(--line)}
+.tgrid em{position:absolute;left:-26px;top:-8px;width:20px;text-align:right;font-style:normal;font-size:11px;color:var(--ink2)}
+.tyear{min-width:0;position:relative}
+.tyear:nth-child(odd){background:linear-gradient(var(--wash),var(--wash)) top/100% 210px no-repeat}
+.tyear .cols{gap:3px;padding:0 5px}
+.tyear .xl{gap:3px;padding:6px 5px 0}
+.tyear .col{max-width:none}
+.tyear .col span{white-space:nowrap;font-weight:600}
+.col.peak i{background:var(--top)}
+.col.peak span{color:var(--top)}
+.col.part i,.lg.part{background:repeating-linear-gradient(135deg,var(--data) 0 3px,color-mix(in srgb,var(--data) 45%,var(--surface)) 3px 6px)}
+.tylab{display:flex;align-items:baseline;gap:8px;padding:8px 6px 0;font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden}
+.tylab b{font:700 15px var(--head);color:var(--ink)}
+#time .hlegend{margin-left:26px}
+@media (max-width:700px){.tylab{flex-direction:column;gap:0}.tyear .cols{gap:1px;padding:0 2px}}
 /* country by mineral heatmap */
 table.heat{border-collapse:separate;border-spacing:4px;width:100%;font-size:13px;margin:0;--bs-table-bg:transparent}
 main table.heat,main table.mx,main table.heat>*>*>*{background:transparent!important;box-shadow:none}

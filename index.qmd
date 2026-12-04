@@ -47,7 +47,7 @@ pagetitle: "Africa Critical Minerals Policy Monitor"
 ## Timeline
 
 ```{=html}
-<p class="sub">Measures by the month they were first reported.</p><div id="time"></div>
+<p class="sub">When each measure first appeared in the press or an official source, month by month.</p><div id="time"></div>
 ```
 
 ## Foreign partners
