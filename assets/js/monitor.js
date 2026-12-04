@@ -378,7 +378,7 @@
       const lead = !t ? "No export controls are rated." : `<b>${n[0] + n[1]} of ${t}</b> export controls come from a country that mines 10% or more of the world's supply of the mineral it restricts.`;
       const shareText = w => (w.band === "Not rated" ? "" : w.share > 0 ? `${w.share}% of world ${String(w.mineral).toLowerCase()}` : "not listed by the USGS");
       // a strip: every rated export control is a square placed at its country's share of world production, stacked where
-      // several share a spot, over three shaded zones; the 10% line is where Chen (2026) finds prices start to respond
+      // several share a spot, over three shaded zones; the 10% line is where the Large supplier band begins
       const rated = W.filter(m => m.weight.band !== "Not rated"), groups = {}, sh = m => m.weight.share || 0;   // no USGS figure: drawn at zero
       rated.forEach(m => { const key = m.country + "|" + m.weight.mineral; (groups[key] = groups[key] || []).push(m); });
       const G = Object.values(groups).sort((x, y) => sh(x[0]) - sh(y[0]));
@@ -399,7 +399,7 @@
       const unrated = W.filter(m => m.weight.band === "Not rated"), noFig = rated.filter(m => !sh(m)).length;
       $("leverage").innerHTML = !t ? `<p class="cooplead">${lead}</p>` : `<div class="scpanel lvpanel">
         <p class="schead"><b>${pct(n[0] + n[1], t)}%</b> of export controls come from a country that mines 10% or more of the world's supply of the mineral it restricts <span class="lvn">[${n[0] + n[1]} of ${t}]</span>.</p>
-        <p class="scsub">Each square is one export control, placed at the country's share of world mine production. In the study the bands come from, controls by suppliers below about 10% did not raise prices.</p>
+        <p class="scsub">Each square is one export control, placed at the country's share of world mine production. The dashed line marks 10% of world production, where the monitor's Large supplier band begins.</p>
         <svg class="lvstrip" width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}" role="img" aria-label="Export controls by the country's share of world mine production">
           ${zones.map(([a, b2, i, name]) => `<rect class="lvzone z${i}" x="${X(a).toFixed(1)}" y="${T - 26}" width="${(X(b2) - X(a)).toFixed(1)}" height="${base - T + 26}"/>
             <text class="axname z${i}" x="${(X(a) + 8).toFixed(1)}" y="${T - 10}">${small ? name : name + " supplier"}</text>`).join("")}

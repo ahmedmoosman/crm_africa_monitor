@@ -59,7 +59,14 @@ pagetitle: "Methodology · Africa Critical Minerals Policy Monitor"
 ## Market weight
 
 ```{=html}
-<p>Each export control is rated by the country's share of world mine production of the mineral it restricts; when it covers several minerals, the largest share counts. The bands follow Chen (2026), "Digging Up the Value Chain: Mineral Export Restrictions and Industrial Upgrading", which finds that export restrictions improve the seller's price only for suppliers above roughly 10% of the world market, and that the gains in processing stay at the first stage. That study measures share of world exports; this monitor uses share of mine production from the USGS, so the rating is an approximation. It says how much market weight a country has, not whether a given control worked.</p>
+<p>The rating is built in four steps. Only measures whose instrument is an export control are rated.</p>
+<ol>
+<li>For each mineral the control restricts, take the country's 2025 mine production and divide it by world mine production. Both figures come from the U.S. Geological Survey, Mineral Commodity Summaries 2026. Platinum group metals use platinum output.</li>
+<li>If the control covers several minerals, the largest share counts.</li>
+<li>The share sets the band. These cut-offs are the monitor's own: Dominant supplier is 30% or more, Large supplier is 10% up to 30%, and Small supplier is below 10%. Small supplier also includes countries whose output is too small for the USGS to list separately, drawn at 0%.</li>
+<li>A control is Not rated if it covers mining in general, or a mineral the USGS tables used here do not cover.</li>
+</ol>
+<p>The share is of mine production, not of exports or refined metal. The cut-offs are round numbers chosen by the monitor, so a country just under 10% (Zimbabwe's lithium at 9.7%) is not clearly different from one just above. The rating describes a country's weight in world supply, not whether a control worked.</p>
 <div class="scroll" id="vWeight"></div>
 ```
 
@@ -67,7 +74,7 @@ pagetitle: "Methodology · Africa Critical Minerals Policy Monitor"
 
 ::: {.prose}
 1. **Counts show attention, not policy volume.** Every figure counts measures as the press or official websites reported them.
-2. **Compare shares, not totals.** Coverage differs widely by country. The DRC and Zambia are read through national outlets and official websites. The other 13 countries are read mostly through trade press and news search, and Morocco, Mali, Madagascar, Botswana and Namibia have only a handful of articles each.
+2. **Compare shares, not totals.** Coverage differs widely by country. The DRC and Zambia are read most closely, through national outlets and official websites. The other 13 countries are read mostly through trade press and news search, with official websites added where they could be collected. Morocco, Mali, Madagascar, Botswana and Namibia have only a handful of articles each.
 3. **Stage is the latest one reported.** It is not checked against official gazettes.
 4. **Amounts are press claims.** They are missing for most measures and are never added up.
 5. **Go to the original source.** An AI model read each article and wrote the classification. Every measure carries a passage copied word for word from each source, so open the measure and check it before relying on it.
@@ -80,9 +87,29 @@ pagetitle: "Methodology · Africa Critical Minerals Policy Monitor"
 
 **Press.** Fifteen countries are covered: the DRC, Zambia, South Africa, Zimbabwe, Namibia, Guinea, Ghana, Mali, Tanzania, Mozambique, Madagascar, Nigeria, Morocco, Gabon and Botswana. Articles come from the GDELT news index, Bing News search in English, French and Portuguese, and the search feeds of national and trade outlets, including Lusaka Times, Zambia Monitor, Mines.cd, Copperbelt Katanga Mining, Mining.com, Mining Weekly, Actualite.cd and Desk Eco.
 
-**Official sources (DRC and Zambia only).** Publications from 2026 only are collected from government and state-company websites: in the DRC the mining cadastre (CAMI), the Prime Minister's office and Gécamines; in Zambia the Ministry of Mines and Minerals Development, the Ministry of Finance and National Planning, State House and ZCCM Investments Holdings. A measure is marked "Official source" when at least one of its sources is one of these publications. The mark means the body published on the measure, not that the legal text was checked in an official gazette. <span id="vSourceMix"></span>
+**Official sources.** Publications from 2026 only are collected from government and state-company websites in all 15 countries. A measure is marked "Official source" when at least one of its sources is one of these publications. The mark means the body published on the measure, not that the legal text was checked in an official gazette. <span id="vSourceMix"></span>
 
-**Not yet covered.** The DRC Ministry of Mines, ARECOMS, the DRC Journal Officiel, Zambia's Government Gazette and Parliament have no usable feed, so decrees, orders and statutory instruments are not read directly.
+The bodies read are:
+
+- **DRC:** the mining cadastre (CAMI), the Prime Minister's office and Gécamines.
+- **Zambia:** the Ministry of Mines and Minerals Development, the Ministry of Finance and National Planning, State House and ZCCM Investments Holdings.
+- **Ghana:** the Ministry of Lands and Natural Resources, the Minerals Commission, the Minerals Income Investment Fund, the Ghana Integrated Aluminium Development Corporation and the Office of the President.
+- **Guinea:** the Ministry of Mines and Geology, the Presidency, the Prime Minister's office and the government portal.
+- **Nigeria:** the Ministry of Solid Minerals Development and the Federal Ministry of Information.
+- **Tanzania:** the Mining Commission, the Ministry of Minerals and the State Mining Corporation (STAMICO).
+- **Gabon:** the Ministry of Mines and the government portal.
+- **Morocco:** the Ministry of Energy Transition and Sustainable Development, which is responsible for mining, the Head of Government, the Ministry of Industry and Trade and the national portal.
+- **Mozambique:** the Ministry of Mineral Resources and Energy, the National Institute of Mines and the government portal.
+- **Mali:** the Presidency and the Prime Minister's office.
+- **South Africa:** the Department of Mineral and Petroleum Resources, the Council for Geoscience, the Industrial Development Corporation, the Presidency and the government portal.
+- **Zimbabwe:** the Minerals Marketing Corporation of Zimbabwe, the Ministry of Mines and Mining Development and the Ministry of Finance.
+- **Namibia:** the Namibia Investment Promotion and Development Board, Parliament and the National Planning Commission.
+- **Botswana:** the government's Daily News.
+- **Madagascar:** OMNIS, the state agency for strategic resources, and the mining cadastre office.
+
+**Official coverage is uneven.** A website is read only if it publishes dated items that can be collected automatically. Ghana, Guinea, Nigeria and Tanzania each gave more than 60 relevant publications; Madagascar, South Africa, Zimbabwe and Namibia fewer than ten each. A low share of measures with an official source therefore says more about a country's websites than about its government. In Namibia and Madagascar the publications collected reported no measure, so no measure there carries an official source. Botswana's only usable site stopped responding partway through collection, so its official coverage is partial.
+
+**Not yet covered.** Official gazettes and parliaments are not read directly in most countries, so decrees, orders and statutory instruments enter only when a ministry or the press reports them. In the DRC the Ministry of Mines, ARECOMS and the Journal Officiel have no usable feed, nor do Zambia's Government Gazette and Parliament. The mining ministries of Mali, Namibia and Botswana and several other sites could not be collected, some because they block automated reading.
 
 **Market data.** World production and reserves come from the U.S. Geological Survey's Mineral Commodity Summaries 2026. The industries each mineral feeds are background reference on typical end uses.
 :::

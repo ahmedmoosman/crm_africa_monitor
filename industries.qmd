@@ -32,9 +32,9 @@ pagetitle: "Markets · Africa Critical Minerals Policy Monitor"
 ## Export leverage
 
 ```{=html}
-<p class="sub">An export control is more likely to raise the price a country gets when the country supplies a large share of the world market. Each export control in the monitor is rated by how much of the world's supply the country mines.</p>
+<p class="sub">Each export control in the monitor is placed by the country's share of world mine production of the mineral it restricts.</p>
 <div id="leverage"></div>
-<p class="meta">Bands follow Chen (2026), "Digging Up the Value Chain: Mineral Export Restrictions and Industrial Upgrading", who studies 112 mineral export restrictions and finds price gains only for suppliers above roughly 10% of the world market. That is one study, and it measures share of exports; shares here are of mine production (USGS Mineral Commodity Summaries 2026). The rating is therefore approximate, and a control just under 10%, such as Zimbabwe's on lithium, is not clearly different from one just above. The bands say how much market weight a country has, not whether a control worked.</p>
+<p class="meta">Only export controls are rated. The share is the country's 2025 mine production divided by world mine production, from the U.S. Geological Survey (USGS) Mineral Commodity Summaries 2026; where a control covers several minerals, the largest share counts. The cut-offs are the monitor's own: Dominant supplier is 30% or more, Large supplier is 10% up to 30%, and Small supplier is below 10%, including countries too small for the USGS to list. They are round numbers, so a control just under 10%, such as Zimbabwe's on lithium (9.7%), is not clearly different from one just above. The share is of mine production, not of exports or refined metal, and it describes a country's weight in world supply, not whether a control worked.</p>
 ```
 
 ## By industry
