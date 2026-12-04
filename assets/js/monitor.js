@@ -368,15 +368,44 @@
       const href = k => link({ weight: k, country: "", year: "", mineral: "" });
       const lead = !t ? "No export controls are rated." : `<b>${n[0] + n[1]} of ${t}</b> export controls come from a country that mines 10% or more of the world's supply of the mineral it restricts.`;
       const shareText = w => (w.band === "Not rated" ? "" : w.share > 0 ? `${w.share}% of world ${String(w.mineral).toLowerCase()}` : "not listed by the USGS");
-      $("leverage").innerHTML = `<p class="cooplead">${lead}</p>
-        <div class="coopbar">${WEIGHTS.map((k, i) => !n[i] ? "" : `<a class="cs w${i}" style="flex:${n[i]} 1 0" href="${href(k)}"
-          data-tip="${esc(k)}: ${plural(n[i], "measure")}">${n[i] / t > .06 ? n[i] : ""}</a>`).join("")}</div>
-        <div class="coopkeys four">${WEIGHTS.map((k, i) => `<a class="coopkey" href="${href(k)}" data-tip="${esc(DESC[k] || "")}">
-          <span class="ck-name"><i class="w${i}"></i>${esc(k)}</span><span class="ck-num">${n[i]}</span><span class="meta">${plural(n[i], "measure")}</span></a>`).join("")}</div>
-        ${WEIGHTS.map(k => { const list = W.filter(m => m.weight.band === k).sort((a, b) => (b.weight.share || 0) - (a.weight.share || 0)); return !list.length ? "" :
-          `<h3 class="coopsub">${esc(k)}</h3><div class="levlist">${list.map(m => `<div class="levrow"><span class="lv-ctry">${esc(NAMES[m.country])}</span>
-            <a class="lv-title" href="${link({ q: m.title, country: m.country, year: "", mineral: "" })}">${esc(m.title)}</a>
-            <span class="lv-share">${esc(shareText(m.weight))}</span>${stageMark(m.status)}</div>`).join("")}</div>`; }).join("")}`;
+      // a strip: every rated export control is a square placed at its country's share of world production, stacked where
+      // several share a spot, over three shaded zones; the 10% line is where Chen (2026) finds prices start to respond
+      const rated = W.filter(m => m.weight.band !== "Not rated"), groups = {}, sh = m => m.weight.share || 0;   // no USGS figure: drawn at zero
+      rated.forEach(m => { const key = m.country + "|" + m.weight.mineral; (groups[key] = groups[key] || []).push(m); });
+      const G = Object.values(groups).sort((x, y) => sh(x[0]) - sh(y[0]));
+      const avail = ((document.querySelector(".tab-content") || document.body).clientWidth || 960) - 78;
+      const SW = Math.max(280, Math.min(900, avail)), small = SW < 600, sq = small ? 13 : 17, gap = 2, L = 8, R = SW - 8;
+      const maxS = Math.max(80, ...rated.map(sh)), X = v => L + Math.sqrt(v / maxS) * (R - L);   // stretched at the low end
+      const placed = []; G.forEach(g => { const x = Math.max(X(sh(g[0])), L + sq / 2 + 2); let base = 0;
+        placed.forEach(o => { if (Math.abs(o.x - x) < sq + gap) base = Math.max(base, o.base + o.n); }); placed.push({ g, x, base, n: g.length }); });
+      const levels = Math.max(1, ...placed.map(o => o.base + o.n)), T = 58, plotH = levels * (sq + gap) + 46, base = T + plotH, SH = base + 30;
+      const yOf = lv => base - (lv + 1) * (sq + gap);
+      const boxes = placed.map(o => ({ x: o.x - sq / 2, y: yOf(o.base + o.n - 1), w: sq, h: o.n * (sq + gap) }));
+      const tags = [...placed].sort((p, q) => sh(q.g[0]) - sh(p.g[0])).map(o => {
+        const text = (NAMES[o.g[0].country] + " · " + sym(o.g[0].weight.mineral)).toUpperCase(), w = text.length * 6.5 + 12, h = 17;
+        const x = Math.min(Math.max(o.x - w / 2, L), R - w), y = yOf(o.base + o.n - 1) - h - 5;
+        if (y < T - 2 || boxes.some(q => x < q.x + q.w + 3 && q.x < x + w + 3 && y < q.y + q.h + 2 && q.y < y + h + 2)) return "";
+        boxes.push({ x, y, w, h }); return `<g class="lvtag"><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="3"/><text x="${(x + 6).toFixed(1)}" y="${(y + 12.2).toFixed(1)}">${esc(text)}</text></g>`; }).join("");
+      const zones = [[0, 10, 2, "Small"], [10, 30, 1, "Large"], [30, maxS, 0, "Dominant"]];
+      const unrated = W.filter(m => m.weight.band === "Not rated"), noFig = rated.filter(m => !sh(m)).length;
+      $("leverage").innerHTML = !t ? `<p class="cooplead">${lead}</p>` : `<div class="scpanel lvpanel">
+        <p class="schead"><b>${pct(n[0] + n[1], t)}%</b> of export controls come from a country that mines 10% or more of the world's supply of the mineral it restricts <span class="lvn">[${n[0] + n[1]} of ${t}]</span>.</p>
+        <p class="scsub">Each square is one export control, placed at the country's share of world mine production. Below the 10% line a control is unlikely to move prices.</p>
+        <svg class="lvstrip" width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}" role="img" aria-label="Export controls by the country's share of world mine production">
+          ${zones.map(([a, b2, i, name]) => `<rect class="lvzone z${i}" x="${X(a).toFixed(1)}" y="${T - 26}" width="${(X(b2) - X(a)).toFixed(1)}" height="${base - T + 26}"/>
+            <text class="axname z${i}" x="${(X(a) + 8).toFixed(1)}" y="${T - 10}">${small ? name : name + " supplier"}</text>`).join("")}
+          <line class="lvline" x1="${X(10)}" x2="${X(10)}" y1="${T - 26}" y2="${base}"/>
+          <line class="axis" x1="${L}" x2="${R}" y1="${base}" y2="${base}"/>
+          ${[0, 2, 10, 30, 50, 80].filter(v => v <= maxS).map(v => `<line class="axis" x1="${X(v)}" x2="${X(v)}" y1="${base}" y2="${base + 5}"/><text class="tick" x="${X(v)}" y="${base + 19}" text-anchor="${v ? (X(v) > R - 14 ? "end" : "middle") : "start"}">${v}%</text>`).join("")}
+          ${placed.map(o => o.g.map((m, j) => `<rect class="lvsq w${WEIGHTS.indexOf(m.weight.band)}" x="${(o.x - sq / 2).toFixed(1)}" y="${yOf(o.base + j).toFixed(1)}" width="${sq}" height="${sq}" rx="3" tabindex="0"
+            data-go="${link({ q: m.title, country: m.country, year: "", mineral: "" })}" data-tip="${esc(NAMES[m.country])} · ${esc(shareText(m.weight))} · ${esc(m.title)} (${esc(m.status)})"/>`).join("")).join("")}
+          ${tags}</svg>
+        <p class="meta anote">The scale is stretched at the low end so small suppliers can be told apart. Select a square to read the measure.${noFig ? ` ${noFig} sit at 0% because the USGS lists no production for that country.` : ""}${unrated.length ? ` ${plural(unrated.length, "export control")} could not be rated and ${unrated.length > 1 ? "are" : "is"} only listed below.` : ""}</p></div>
+        <div class="lvcols">${WEIGHTS.map((k, i) => { const list = W.filter(m => m.weight.band === k).sort((x, y) => (y.weight.share || 0) - (x.weight.share || 0)); return !list.length ? "" :
+          `<div class="lvcol"><a class="lvch" href="${href(k)}" data-tip="${esc(DESC[k] || "")}"><i class="w${i}"></i>${esc(k)} <span>${pct(list.length, t)}% <small>[${list.length}]</small></span></a>
+            ${list.map(m => `<a class="lvitem" href="${link({ q: m.title, country: m.country, year: "", mineral: "" })}"><b>${esc(NAMES[m.country])}</b><span class="lv-share">${esc(shareText(m.weight))}</span>
+              <span class="lv-title">${esc(m.title)}</span>${stageMark(m.status)}</a>`).join("")}</div>`; }).join("")}</div>`;
+      $("leverage").querySelectorAll("svg [data-go]").forEach(el => { el.onclick = () => { location.href = el.dataset.go; }; el.onkeydown = e => { if (e.key === "Enter") location.href = el.dataset.go; }; });
     }
     if ($("bPartner")) {
       // a flow: foreign partners on the left, and on the right the countries they deal with (or, for one country, the policy areas)
