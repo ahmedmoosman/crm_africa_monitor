@@ -473,3 +473,7 @@ svg.areas{display:block;width:100%;min-width:760px;height:auto}
 .areas .tnb{font-weight:700;fill:var(--ink)}
 .areas .tarrow{fill:none;stroke:var(--ink);stroke-width:1.1}
 .areas .aband{stroke-width:1.2}
+
+/* compare: the country band stays under the navbar, and moves to the top edge when the navbar slides away */
+.crow.top{top:63px;transition:top .2s ease-in-out;box-shadow:0 6px 10px -8px rgba(0,0,0,.25)}
+body:has(header.headroom--unpinned) .crow.top{top:0;border-radius:0}
