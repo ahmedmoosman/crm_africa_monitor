@@ -38,6 +38,12 @@ pagetitle: "Africa Critical Minerals Policy Monitor"
 
 ::: {.panel-tabset}
 
+## Alone or together
+
+```{=html}
+<p class="sub">Whether a government acts by itself, with other African countries, or with partners from outside Africa. Select a bar to see the measures.</p><div id="bCoop"></div>
+```
+
 ## Timeline
 
 ```{=html}
