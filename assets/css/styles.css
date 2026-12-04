@@ -480,3 +480,28 @@ body:has(header.headroom--unpinned) .crow.top{top:0;border-radius:0}
 
 /* the footer is included inside Quarto's page grid, so it has to claim the full width itself */
 #quarto-content>.sitefoot{grid-column:screen-start/screen-end}
+
+/* foreign partners: flow of ribbons */
+svg.flow{display:block;width:100%;min-width:640px;height:auto}
+.flow .fhead{font-size:12px;fill:var(--ink2);letter-spacing:.04em;text-transform:uppercase}
+.flow .fl{fill:#9a4f24;opacity:.22;cursor:pointer;transition:opacity .2s}
+.flow .fg:hover .fl{opacity:.5}
+.flow .fg .fl:hover{opacity:.85}
+.flow .fnode{fill:#755441}
+.flow .fnode.r{fill:#00797b}
+.flow .flab{font-size:14px;fill:var(--ink2)}
+.flow .flab .atb{font-weight:700;fill:var(--ink)}
+.flow [data-go]{cursor:pointer}
+.flow text[data-go]:hover .atb{text-decoration:underline}
+/* policy goals: circles on a shelf */
+svg.goals{display:block;width:100%;min-width:720px;height:auto}
+.goals .gshelf{stroke:var(--ink);stroke-width:1.5}
+.goals .go{fill:#e6cfc0}
+.goals .gi{fill:#9a4f24}
+.goals .gb{cursor:pointer}
+.goals .gb:hover .go{fill:#d9b9a4}
+.goals .gnum{font:700 17px var(--head);fill:var(--ink)}
+.goals .glab{font-size:12.5px;fill:var(--ink2)}
+.gkey{display:inline-flex;align-items:center;gap:6px;margin-right:14px}
+.gkey i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.gkey i.go{background:#e6cfc0}.gkey i.gi{background:#9a4f24}

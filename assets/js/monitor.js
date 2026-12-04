@@ -335,8 +335,56 @@
             <a class="lv-title" href="${link({ q: m.title, country: m.country, year: "", mineral: "" })}">${esc(m.title)}</a>
             <span class="lv-share">${esc(shareText(m.weight))}</span>${stageMark(m.status)}</div>`).join("")}</div>`; }).join("")}`;
     }
-    if ($("bPartner")) $("bPartner").innerHTML = bars(count(rows, partnersOf).slice(0, 10), rows.length, k => link({ q: k, country: c }));
-    if ($("bGoal")) $("bGoal").innerHTML = bars(count(rows, m => m.goals || []), rows.length);
+    if ($("bPartner")) {
+      // a flow: foreign partners on the left, and on the right the countries they deal with (or, for one country, the policy areas)
+      const tally = {}; rows.forEach(m => partnersOf(m).forEach(p => { tally[p] = (tally[p] || 0) + 1; }));
+      const P = Object.keys(tally).sort((x, y) => tally[y] - tally[x]).slice(0, 8);
+      const rightOf = m => (c ? m.area : m.country), rt = {}, cell = {};
+      rows.forEach(m => partnersOf(m).forEach(p => { if (!P.includes(p)) return; const r = rightOf(m); rt[r] = (rt[r] || 0) + 1; cell[p + "|" + r] = (cell[p + "|" + r] || 0) + 1; }));
+      let R = Object.keys(rt).sort((x, y) => rt[y] - rt[x]);
+      if (R.length > 8) { const rest = R.slice(7); R = R.slice(0, 7).concat("Other"); rt.Other = 0;
+        rest.forEach(r => { rt.Other += rt[r]; P.forEach(p => { if (cell[p + "|" + r]) cell[p + "|Other"] = (cell[p + "|Other"] || 0) + cell[p + "|" + r]; }); }); }
+      const tot = P.reduce((t, p) => t + tally[p], 0), rName = r => (c || r === "Other" ? (r === "Other" ? "Other countries" : r) : NAMES[r]);
+      const W = 1000, H = 60 + Math.max(P.length, R.length) * 44, T = 34, G = 10, LX = 250, RX = 750, BW = 12;
+      const k = (H - T - 14 - G * (Math.max(P.length, R.length) - 1)) / (tot || 1);
+      const place = (keys, size) => { const span = keys.reduce((t, x) => t + size(x) * k, 0) + G * (keys.length - 1); let y = T + (H - T - 14 - span) / 2; return keys.map(x => { const o = { key: x, y, h: size(x) * k, at: y }; y += o.h + G; return o; }); };
+      const Ln = place(P, p => tally[p]), Rn = place(R, r => rt[r]), rIdx = Object.fromEntries(Rn.map(n => [n.key, n]));
+      const ribbons = Ln.map(l => `<g class="fg">${Rn.map(rn => { const n = cell[l.key + "|" + rn.key]; if (!n) return ""; const h = n * k, y0 = l.at, y1 = rIdx[rn.key].at; l.at += h; rIdx[rn.key].at += h;
+        const x0 = LX + BW, x1 = RX, mx = (x0 + x1) / 2, f = v => v.toFixed(1);
+        return `<path class="fl" d="M${x0} ${f(y0)}C${mx} ${f(y0)} ${mx} ${f(y1)} ${x1} ${f(y1)}V${f(y1 + h)}C${mx} ${f(y1 + h)} ${mx} ${f(y0 + h)} ${x0} ${f(y0 + h)}Z"
+          data-go="${link(rn.key === "Other" ? { q: l.key } : c ? { q: l.key, country: c, area: rn.key } : { q: l.key, country: rn.key })}" data-tip="${esc(l.key)} and ${esc(rName(rn.key))}: ${plural(n, "measure")}"/>`; }).join("")}
+        <rect class="fnode" x="${LX}" y="${l.y.toFixed(1)}" width="${BW}" height="${Math.max(l.h, 1.5).toFixed(1)}" rx="3"/>
+        <text class="flab" x="${LX - 12}" y="${(l.y + l.h / 2 + 5).toFixed(1)}" text-anchor="end" data-go="${link({ q: l.key, country: c })}"><tspan class="atb">${esc(l.key)}</tspan> · ${tally[l.key]}</text></g>`).join("");
+      $("bPartner").innerHTML = !P.length ? '<p class="meta">No foreign partner is named in this selection.</p>' : `
+        <p class="cooplead"><b>${esc(P[0])}</b> is the partner named most often: ${plural(tally[P[0]], "measure")}${!P[1] ? "" : tally[P[1]] === tally[P[0]] ? `, level with ${esc(P[1])}` : `, ahead of ${esc(P[1])} with ${tally[P[1]]}`}.</p>
+        <div class="scroll"><svg class="flow" viewBox="0 0 ${W} ${H}" role="img" aria-label="Foreign partners and ${c ? "the policy areas" : "the countries"} they are named in">
+          <text class="fhead" x="${LX + BW}" y="16" text-anchor="end">Foreign partner</text><text class="fhead" x="${RX}" y="16">${c ? "Policy area" : "Country"}</text>
+          ${ribbons}
+          ${Rn.map(n => `<rect class="fnode r" x="${RX}" y="${n.y.toFixed(1)}" width="${BW}" height="${Math.max(n.h, 1.5).toFixed(1)}" rx="3"/>
+            <text class="flab" x="${RX + BW + 12}" y="${(n.y + n.h / 2 + 5).toFixed(1)}" ${n.key === "Other" ? "" : `data-go="${link(c ? { area: n.key, country: c } : { country: n.key })}"`}><tspan class="atb">${esc(rName(n.key))}</tspan> · ${rt[n.key]}</text>`).join("")}
+        </svg></div>
+        <p class="meta anote">Each ribbon is as thick as the number of measures that name the partner. The ${Math.min(8, P.length)} partners named most often are shown. Point at a partner to trace its ribbons; select one to read the measures.</p>`;
+    }
+    if ($("bGoal")) {
+      // circles on a shelf: the outer circle is every measure with the goal, the inner one those already in effect
+      const g = {}, e = {}; rows.forEach(m => (m.goals || []).forEach(x => { g[x] = (g[x] || 0) + 1; if (m.status === "In effect") e[x] = (e[x] || 0) + 1; }));
+      const K = Object.keys(g).sort((x, y) => g[y] - g[x]), W = 1000, SLOT = 84, GAP = 14;
+      const need = s => K.reduce((t, x) => t + Math.max(2 * Math.sqrt(g[x]) * s, SLOT), 0) + GAP * (K.length - 1);
+      let s = 6.2; while (s > 1 && need(s) > W - 40) s -= .1;
+      const rmax = K.length ? Math.sqrt(g[K[0]]) * s : 0, base = 2 * rmax + 20, H = base + 78; let x = (W - need(s)) / 2;
+      const two = t => { const w = t.split(" "); if (w.length < 2) return [t]; let best = 1, d = 1e9; for (let i = 1; i < w.length; i++) { const dd = Math.abs(w.slice(0, i).join(" ").length - w.slice(i).join(" ").length); if (dd < d) { d = dd; best = i; } } return [w.slice(0, best).join(" "), w.slice(best).join(" ")]; };
+      $("bGoal").innerHTML = !K.length ? '<p class="meta">No goals are reported in this selection.</p>' : `
+        <p class="cooplead"><b>${esc(K[0])}</b> is the goal named most often: ${g[K[0]]} of ${plural(rows.length, "measure")} (${pct(g[K[0]], rows.length)}%).</p>
+        <div class="scroll"><svg class="goals" viewBox="0 0 ${W} ${H}" role="img" aria-label="Policy goals by number of measures">
+          <line class="gshelf" x1="20" x2="${W - 20}" y1="${base}" y2="${base}"/>
+          ${K.map(key => { const r = Math.sqrt(g[key]) * s, ri = Math.sqrt(e[key] || 0) * s, w = Math.max(2 * r, SLOT), cx = x + w / 2; x += w + GAP;
+            return `<g class="gb" data-go="${link({ q: key, country: c })}" data-tip="${esc(key)}: ${plural(g[key], "measure")} (${pct(g[key], rows.length)}%), ${e[key] || 0} in effect">
+              <circle class="go" cx="${cx.toFixed(1)}" cy="${(base - r).toFixed(1)}" r="${r.toFixed(1)}"/><circle class="gi" cx="${cx.toFixed(1)}" cy="${(base - ri).toFixed(1)}" r="${ri.toFixed(1)}"/>
+              <text class="gnum" x="${cx.toFixed(1)}" y="${base + 26}" text-anchor="middle">${g[key]}</text>
+              ${two(key).map((t, i) => `<text class="glab" x="${cx.toFixed(1)}" y="${base + 44 + i * 15}" text-anchor="middle">${esc(t)}</text>`).join("")}</g>`; }).join("")}
+        </svg></div>
+        <p class="meta anote"><span class="gkey"><i class="go"></i>Measures with the goal</span><span class="gkey"><i class="gi"></i>Of which in effect</span> Circle area follows the number of measures. A measure can have several goals. Select a circle to read its measures.</p>`;
+    }
 
     if ($("time")) {
       // lollipop per month: a thin stem and a dot, coloured by height, with arrows pointing at what matters
@@ -448,7 +496,7 @@
         (!state.instrument || m.instrument === state.instrument) && (!state.stage || m.status === state.stage) && (!state.cooperation || m.cooperation === state.cooperation) &&
         (!state.weight || (m.weight && m.weight.band === state.weight)) &&
         (!state.source || (state.source === "official") === !!m.official) &&
-        (!q || [m.title, m.summary, m.bodies, partnersOf(m).join(" ")].join(" ").toLowerCase().includes(q)));
+        (!q || [m.title, m.summary, m.bodies, partnersOf(m).join(" "), (m.goals || []).join(" ")].join(" ").toLowerCase().includes(q)));
       all.sort(state.sort === "new" ? (a, b) => b.first_reported.localeCompare(a.first_reported)
         : (a, b) => b.articles.length - a.articles.length || b.last_reported.localeCompare(a.last_reported));
 
