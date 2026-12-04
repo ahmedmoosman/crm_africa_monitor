@@ -63,8 +63,8 @@ pagetitle: "Methodology · Africa Critical Minerals Policy Monitor"
 <ol>
 <li>For each mineral the control restricts, take the country's 2025 mine production and divide it by world mine production. Both figures come from the U.S. Geological Survey, Mineral Commodity Summaries 2026. Platinum group metals use platinum output.</li>
 <li>If the control covers several minerals, the largest share counts.</li>
-<li>The share sets the band. These cut-offs are the monitor's own: Dominant supplier is 30% or more, Large supplier is 10% up to 30%, and Small supplier is below 10%. Small supplier also includes countries whose output is too small for the USGS to list separately, drawn at 0%.</li>
-<li>A control is Not rated if it covers mining in general, or a mineral the USGS tables used here do not cover.</li>
+<li>The share sets the band. These cut-offs are the monitor's own: Dominant supplier is 30% or more, Large supplier is 10% up to 30%, and Small supplier is below 10%. Small supplier also includes countries whose output is too small for the USGS to list separately. These are assumed small, not measured: they are drawn at 0% and listed apart.</li>
+<li>A control is Not rated if it covers mining in general or a product the USGS tables used here do not cover (Zambia's sulphuric acid export permit), or if it loosens a control rather than imposing one (Zambia's suspended copper concentrate export duty).</li>
 </ol>
 <p>The share is of mine production, not of exports or refined metal. The cut-offs are round numbers chosen by the monitor, so a country just under 10% (Zimbabwe's lithium at 9.7%) is not clearly different from one just above. The rating describes a country's weight in world supply, not whether a control worked.</p>
 <div class="scroll" id="vWeight"></div>

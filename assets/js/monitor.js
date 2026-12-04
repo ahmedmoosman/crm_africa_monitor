@@ -317,8 +317,10 @@
       const steps = V.stages.filter(s => s.step);
       const rest = V.stages.filter(s => !s.step && n(s.name)).map(s => `<a href="${link({ stage: s.name, country: c })}" data-tip="${esc(s.desc)}">${esc(s.name)} ${n(s.name)}</a>`);
       // one bar split by stage, in the same teal shades as the ticks below, then a key per stage
-      const done = n("In effect"), order = [...steps].reverse();          // in effect first, as in the ticks
-      $("stages").innerHTML = `<p class="cooplead"><b>${pct(done, rows.length)}%</b> of measures are in effect [${done} of ${rows.length}]; the rest are still on paper.</p>
+      const done = n("In effect"), order = [...steps].reverse(), out = rows.length - steps.reduce((t, s) => t + n(s.name), 0);
+      const done1 = rows.filter(m => m.status === "In effect" && m.articles.length === 1).length;          // in effect first, as in the ticks
+      $("stages").innerHTML = `<p class="cooplead"><b>${pct(done, rows.length)}%</b> of measures are in effect [${done} of ${rows.length}]. ${pct(n("Decided") + n("Proposed"), rows.length)}% are decided or proposed but not yet applied [${n("Decided") + n("Proposed")}]${out ? `, and ${out} ${out > 1 ? "are" : "is"} reversed, lapsed or unclear` : ""}.</p>
+        <p class="meta stnote">Stage is the latest one a source reported, not checked against an official gazette. ${pct(done1, done)}% of the measures in effect rest on a single source [${done1} of ${done}].</p>
         <div class="coopbar">${order.map(s => `<a class="cs st${s.step}" style="flex:${n(s.name)} 1 0" href="${link({ stage: s.name, country: c })}"
           data-tip="${esc(s.name)}: ${pct(n(s.name), rows.length)}% [${plural(n(s.name), "measure")}]">${n(s.name) / rows.length > .07 ? pct(n(s.name), rows.length) + "%" : ""}</a>`).join("")}</div>
         <div class="coopkeys">${order.map(s => `<a class="coopkey" href="${link({ stage: s.name, country: c })}">
@@ -330,7 +332,7 @@
       const G = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length), paper = G.filter(k => live(groups[k]) * 2 < groups[k].length);
       const what = c ? ["policy area", "policy areas"] : ["country", "countries"];
       if (G.length > 1) $("stages").innerHTML += `<div class="ticks">
-        <h3 class="tkhead">${!paper.length ? `In every ${what[0]}, at least half of the measures are in effect` : `In <b>${paper.length} of ${G.length}</b> ${what[1]}, most measures are still on paper`}</h3>
+        <h3 class="tkhead">${!paper.length ? `In every ${what[0]}, at least half of the measures are in effect` : `In <b>${paper.length} of ${G.length}</b> ${what[1]}, fewer than half of the measures are in effect`}</h3>
         <p class="meta tkkey">One tick per measure <span><i class="tk s3"></i>In effect</span><span><i class="tk s2"></i>Decided</span><span><i class="tk s1"></i>Proposed</span><span><i class="tk s0"></i>Outside the cycle</span>
           <span><i class="tk s3 pp"></i>${c ? "Areas" : "Countries"} in brown: fewer than half in effect</span></p>
         <div class="tkgrid">${G.map(k => { const l = [...groups[k]].sort((a, b) => (STEP[b.status] || 0) - (STEP[a.status] || 0)), n = live(l);
@@ -397,9 +399,12 @@
         boxes.push({ x, y, w, h }); return `<g class="lvtag"><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="3"/><text x="${(x + 6).toFixed(1)}" y="${(y + 12.2).toFixed(1)}">${esc(text)}</text></g>`; }).join("");
       const zones = [[0, 10, 2, "Small"], [10, 30, 1, "Large"], [30, maxS, 0, "Dominant"]];
       const unrated = W.filter(m => m.weight.band === "Not rated"), noFig = rated.filter(m => !sh(m)).length;
+      // the 10% line is a round number: say what sits just under it and what the headline would be with those counted
+      const near = rated.filter(m => sh(m) >= 9 && sh(m) < 10), nearWho = [...new Set(near.map(m => `${NAMES[m.country]}'s ${String(m.weight.mineral).toLowerCase()} at ${sh(m)}%`))];
+      const nearNote = !near.length ? "" : ` The line is a round number: ${plural(near.length, "more control")} ${near.length > 1 ? "sit" : "sits"} just under it (${esc(nearWho.join(" and "))}). Counting ${near.length > 1 ? "them" : "it"}, the share would be ${pct(n[0] + n[1] + near.length, t)}%.`;
       $("leverage").innerHTML = !t ? `<p class="cooplead">${lead}</p>` : `<div class="scpanel lvpanel">
         <p class="schead"><b>${pct(n[0] + n[1], t)}%</b> of export controls come from a country that mines 10% or more of the world's supply of the mineral it restricts <span class="lvn">[${n[0] + n[1]} of ${t}]</span>.</p>
-        <p class="scsub">Each square is one export control, placed at the country's share of world mine production. The dashed line marks 10% of world production, where the monitor's Large supplier band begins.</p>
+        <p class="scsub">Each square is one export control, placed at the country's share of world mine production. The dashed line marks 10% of world production, where the monitor's Large supplier band begins.${nearNote}</p>
         <svg class="lvstrip" width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}" role="img" aria-label="Export controls by the country's share of world mine production">
           ${zones.map(([a, b2, i, name]) => `<rect class="lvzone z${i}" x="${X(a).toFixed(1)}" y="${T - 26}" width="${(X(b2) - X(a)).toFixed(1)}" height="${base - T + 26}"/>
             <text class="axname z${i}" x="${(X(a) + 8).toFixed(1)}" y="${T - 10}">${small ? name : name + " supplier"}</text>`).join("")}
@@ -409,10 +414,10 @@
           ${placed.map(o => o.g.map((m, j) => `<rect class="lvsq w${WEIGHTS.indexOf(m.weight.band)}" x="${(o.x - sq / 2).toFixed(1)}" y="${yOf(o.base + j).toFixed(1)}" width="${sq}" height="${sq}" rx="3" tabindex="0"
             data-go="${link({ q: m.title, country: m.country, year: "", mineral: "" })}" data-tip="${esc(NAMES[m.country])} · ${esc(shareText(m.weight))} · ${esc(m.title)} (${esc(m.status)})"/>`).join("")).join("")}
           ${tags}</svg>
-        <p class="meta anote">The scale is stretched at the low end so small suppliers can be told apart. Select a square to read the measure.${noFig ? ` ${noFig} sit at 0% because the USGS lists no production for that country.` : ""}${unrated.length ? ` ${plural(unrated.length, "export control")} could not be rated and ${unrated.length > 1 ? "are" : "is"} only listed below.` : ""}</p></div>
+        <p class="meta anote">The scale is stretched at the low end so small suppliers can be told apart. Select a square to read the measure.${noFig ? ` ${noFig} ${noFig > 1 ? "sit" : "sits"} at 0% because the USGS lists no production for that country: ${noFig > 1 ? "they are" : "it is"} assumed small, not measured.` : ""}${unrated.length ? ` ${plural(unrated.length, "export control")} could not be rated and ${unrated.length > 1 ? "are" : "is"} only listed below.` : ""}</p></div>
         <div class="lvcols">${WEIGHTS.map((k, i) => { const list = W.filter(m => m.weight.band === k).sort((x, y) => (y.weight.share || 0) - (x.weight.share || 0)); return !list.length ? "" :
           `<div class="lvcol"><a class="lvch" href="${href(k)}" data-tip="${esc(DESC[k] || "")}"><i class="w${i}"></i>${esc(k)} <span>${pct(list.length, t)}% <small>[${list.length}]</small></span></a>
-            ${list.map(m => `<a class="lvitem" href="${link({ q: m.title, country: m.country, year: "", mineral: "" })}"><b>${esc(NAMES[m.country])}</b><span class="lv-share">${esc(shareText(m.weight))}</span>
+            ${list.map((m, j) => `${m.weight.band !== "Not rated" && !m.weight.share && (!j || list[j - 1].weight.share) ? `<p class="lvsub">Not listed by the USGS: assumed small, not measured <small>[${list.filter(x => !x.weight.share).length}]</small></p>` : ""}<a class="lvitem" href="${link({ q: m.title, country: m.country, year: "", mineral: "" })}"><b>${esc(NAMES[m.country])}</b><span class="lv-share">${esc(shareText(m.weight))}</span>
               <span class="lv-title">${esc(m.title)}</span>${stageMark(m.status)}</a>`).join("")}</div>`; }).join("")}</div>`;
       $("leverage").querySelectorAll("svg [data-go]").forEach(el => { el.onclick = () => { location.href = el.dataset.go; }; el.onkeydown = e => { if (e.key === "Enter") location.href = el.dataset.go; }; });
     }
