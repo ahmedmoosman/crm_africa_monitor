@@ -53,7 +53,7 @@ pagetitle: "Africa Critical Minerals Policy Monitor"
 ## Foreign partners
 
 ```{=html}
-<p class="sub">Home countries of the foreign governments and companies named as counterparties.</p><div id="bPartner"></div>
+<p class="sub">Which foreign countries are involved, and where. Governments and companies both count.</p><div id="bPartner"></div>
 ```
 
 ## Policy goals

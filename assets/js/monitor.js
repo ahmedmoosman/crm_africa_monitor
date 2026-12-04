@@ -356,14 +356,14 @@
         <rect class="fnode" x="${LX}" y="${l.y.toFixed(1)}" width="${BW}" height="${Math.max(l.h, 1.5).toFixed(1)}" rx="3"/>
         <text class="flab" x="${LX - 12}" y="${(l.y + l.h / 2 + 5).toFixed(1)}" text-anchor="end" data-go="${link({ q: l.key, country: c })}"><tspan class="atb">${esc(l.key)}</tspan> · ${tally[l.key]}</text></g>`).join("");
       $("bPartner").innerHTML = !P.length ? '<p class="meta">No foreign partner is named in this selection.</p>' : `
-        <p class="cooplead"><b>${esc(P[0])}</b> is the partner named most often: ${plural(tally[P[0]], "measure")}${!P[1] ? "" : tally[P[1]] === tally[P[0]] ? `, level with ${esc(P[1])}` : `, ahead of ${esc(P[1])} with ${tally[P[1]]}`}.</p>
+        <p class="cooplead">${P[1] && tally[P[1]] === tally[P[0]] ? `<b>${esc(P[0])}</b> and <b>${esc(P[1])}</b> are named most often: ${plural(tally[P[0]], "measure")} each.` : `<b>${esc(P[0])}</b> is named most often: ${plural(tally[P[0]], "measure")}.`}</p>
         <div class="scroll"><svg class="flow" viewBox="0 0 ${W} ${H}" role="img" aria-label="Foreign partners and ${c ? "the policy areas" : "the countries"} they are named in">
           <text class="fhead" x="${LX + BW}" y="16" text-anchor="end">Foreign partner</text><text class="fhead" x="${RX}" y="16">${c ? "Policy area" : "Country"}</text>
           ${ribbons}
           ${Rn.map(n => `<rect class="fnode r" x="${RX}" y="${n.y.toFixed(1)}" width="${BW}" height="${Math.max(n.h, 1.5).toFixed(1)}" rx="3"/>
             <text class="flab" x="${RX + BW + 12}" y="${(n.y + n.h / 2 + 5).toFixed(1)}" ${n.key === "Other" ? "" : `data-go="${link(c ? { area: n.key, country: c } : { country: n.key })}"`}><tspan class="atb">${esc(rName(n.key))}</tspan> · ${rt[n.key]}</text>`).join("")}
         </svg></div>
-        <p class="meta anote">Each ribbon is as thick as the number of measures that name the partner. The ${Math.min(8, P.length)} partners named most often are shown. Point at a partner to trace its ribbons; select one to read the measures.</p>`;
+        <p class="meta anote">A thicker ribbon means more measures. Only the top ${Math.min(8, P.length)} partners are shown. Select a ribbon to read its measures.</p>`;
     }
     if ($("bGoal")) {
       // circles on a shelf: the outer circle is every measure with the goal, the inner one those already in effect
@@ -374,7 +374,7 @@
       const rmax = K.length ? Math.sqrt(g[K[0]]) * s : 0, base = 2 * rmax + 20, H = base + 78; let x = (W - need(s)) / 2;
       const two = t => { const w = t.split(" "); if (w.length < 2) return [t]; let best = 1, d = 1e9; for (let i = 1; i < w.length; i++) { const dd = Math.abs(w.slice(0, i).join(" ").length - w.slice(i).join(" ").length); if (dd < d) { d = dd; best = i; } } return [w.slice(0, best).join(" "), w.slice(best).join(" ")]; };
       $("bGoal").innerHTML = !K.length ? '<p class="meta">No goals are reported in this selection.</p>' : `
-        <p class="cooplead"><b>${esc(K[0])}</b> is the goal named most often: ${g[K[0]]} of ${plural(rows.length, "measure")} (${pct(g[K[0]], rows.length)}%).</p>
+        <p class="cooplead"><b>${esc(K[0])}</b> is the most common goal: ${g[K[0]]} of ${plural(rows.length, "measure")}.</p>
         <div class="scroll"><svg class="goals" viewBox="0 0 ${W} ${H}" role="img" aria-label="Policy goals by number of measures">
           <line class="gshelf" x1="20" x2="${W - 20}" y1="${base}" y2="${base}"/>
           ${K.map(key => { const r = Math.sqrt(g[key]) * s, ri = Math.sqrt(e[key] || 0) * s, w = Math.max(2 * r, SLOT), cx = x + w / 2; x += w + GAP;
@@ -383,7 +383,7 @@
               <text class="gnum" x="${cx.toFixed(1)}" y="${base + 26}" text-anchor="middle">${g[key]}</text>
               ${two(key).map((t, i) => `<text class="glab" x="${cx.toFixed(1)}" y="${base + 44 + i * 15}" text-anchor="middle">${esc(t)}</text>`).join("")}</g>`; }).join("")}
         </svg></div>
-        <p class="meta anote"><span class="gkey"><i class="go"></i>Measures with the goal</span><span class="gkey"><i class="gi"></i>Of which in effect</span> Circle area follows the number of measures. A measure can have several goals. Select a circle to read its measures.</p>`;
+        <p class="meta anote"><span class="gkey"><i class="go"></i>Measures with the goal</span><span class="gkey"><i class="gi"></i>Of which in effect</span> A bigger circle means more measures. Select a circle to read them.</p>`;
     }
 
     if ($("time")) {
