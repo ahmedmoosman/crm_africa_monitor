@@ -15,7 +15,7 @@ pagetitle: "Markets · Africa Critical Minerals Policy Monitor"
 ## Market power
 
 ```{=html}
-<p class="sub">Each bar is the world total. The coloured part is the share in the monitored countries, largest holder darkest. On the right: how many measures target the mineral, and how many of them control exports.</p>
+<p class="sub">Each card has 100 squares for the world total. The coloured squares are the share in the monitored countries, largest holder darkest. Underneath: how many measures target the mineral, and how many of them control exports.</p>
 <div class="seg" id="mkMode"><button class="on">Mine production</button><button>Reserves</button></div>
 <div id="market"></div>
 <p class="meta" style="margin-top:14px">Production and reserves: U.S. Geological Survey, Mineral Commodity Summaries 2026 (2025 estimates). Only countries the USGS lists separately are shown, so small producers are missing. Platinum group metals use platinum output. Uranium is not in the USGS summaries. Measure counts are from this monitor.</p>

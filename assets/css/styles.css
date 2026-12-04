@@ -640,3 +640,28 @@ a.cg-head:hover{text-decoration:underline;text-underline-offset:3px}
 .areas .ain{font-size:13px}
 .areas .aband{stroke-width:1}
 @media (max-width:700px){.areas .ain{font-size:11.5px}}
+
+/* markets: one card per mineral with a 100-square waffle */
+.mkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:16px}
+.mkc{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;background:var(--surface);transition:border-color .2s,transform .2s var(--ease),box-shadow .2s}
+.mkc:hover{border-color:var(--ink);transform:translateY(-3px);box-shadow:0 8px 20px rgba(40,25,15,.09);color:var(--ink)}
+.mkc-top{display:flex;align-items:center;gap:10px;min-height:40px}
+.mkc-top .sym{flex:none}
+.mkc-top b{font:700 16px/1.2 var(--head)}
+.mkc-num{font:700 34px/1 var(--head);display:flex;align-items:baseline;gap:8px}
+.mkc-num .meta{font-size:13px;font-weight:400;line-height:1.2}
+.mkw{display:grid;grid-template-columns:repeat(20,1fr);gap:2px}
+.mkw i{display:block;aspect-ratio:1;border-radius:2px;background:var(--zero)}
+.mkw .s0,.mkc-lab .s0{background:var(--data)}
+.mkw .s1,.mkc-lab .s1{background:color-mix(in srgb,var(--data) 62%,var(--surface))}
+.mkw .s2,.mkc-lab .s2{background:color-mix(in srgb,var(--data) 36%,var(--surface))}
+.mkc-lab{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12.5px;color:var(--ink2);min-height:38px;align-content:flex-start}
+.mkc-lab span{display:inline-flex;align-items:center;gap:5px}
+.mkc-lab i{width:8px;height:8px;border-radius:2px}
+.mkc-lab b{color:var(--ink)}
+.mkc-pol{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--ink2);border-top:1px solid var(--line);padding-top:10px;margin-top:auto}
+.mkc-pol b{color:var(--ink)}
+@media (max-width:700px){.mkgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mkc{padding:12px;gap:8px}.mkc-num{font-size:26px;flex-wrap:wrap}.mkc-top b{font-size:14px}.mkc-pol{flex-direction:column;gap:2px}}
+.mkc{min-width:0}
+.mkc-top b{min-width:0;overflow-wrap:anywhere}
+@media (max-width:700px){.mkc-top{gap:8px}.mkc-top .sym{transform:scale(.82);transform-origin:left center;margin-right:-8px}.mkc-top b{font-size:13.5px}}

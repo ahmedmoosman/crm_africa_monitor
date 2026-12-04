@@ -650,16 +650,20 @@
         const parts = Object.keys(U[x].c).map(k => ({ k, s: share(x, k, mode) })).filter(p => p.s != null).sort((a, b) => b.s - a.s);
         return { x, parts, total: parts.reduce((t, p) => t + p.s, 0) };
       }).filter(o => o.parts.length).sort((a, b) => b.total - a.total);
-      $("market").innerHTML = list.map(({ x, parts, total }) => {
-        const ms = M.filter(m => m.minerals.includes(x));
-        const controls = ms.filter(m => m.area === "Trade").length;
-        return `<a class="mk" href="${link({ mineral: x })}"><span class="sym">${sym(x)}</span>
-          <div><div class="mk-name"><b>${esc(x)}</b><span class="meta">${fmtShare(total)} of world ${what} in monitored countries</span></div>
-            <div class="mk-bar">${parts.map((p, i) => `<i class="s${Math.min(i, 2)}" style="width:${p.s}%"
-              data-tip="${esc(ALL_NAMES[p.k])}: ${fmtShare(p.s)} of world ${what} (${big(U[x].c[p.k][mode])} ${U[x].unit})"></i>`).join("")}</div>
-            <div class="mk-lab">${parts.map(p => `<span>${esc(ALL_NAMES[p.k])} <b>${fmtShare(p.s)}</b></span>`).join("")}</div></div>
-          <div class="mk-pol"><span><b>${ms.length}</b> measures</span><span><b>${controls}</b> export controls</span></div></a>`;
-      }).join("");
+      // one card per mineral: 100 squares are the world total, coloured squares the monitored countries (largest holder darkest)
+      $("market").innerHTML = `<div class="mkgrid">${list.map(({ x, parts, total }) => {
+        const ms = M.filter(m => m.minerals.includes(x)), controls = ms.filter(m => m.area === "Trade").length;
+        let left = Math.min(100, Math.max(1, Math.round(total)));
+        const cells = parts.map((p, i) => { const k = Math.min(left, Math.max(i ? 0 : 1, Math.round(p.s))); left -= k; return { p, i, k }; });
+        const sq = cells.map(c => Array.from({ length: c.k }, () => `<i class="s${Math.min(c.i, 2)}" data-tip="${esc(ALL_NAMES[c.p.k])}: ${fmtShare(c.p.s)} of world ${what} (${big(U[x].c[c.p.k][mode])} ${U[x].unit})"></i>`).join("")).join("");
+        const used = cells.reduce((t, c) => t + c.k, 0);
+        return `<a class="mkc" href="${link({ mineral: x })}">
+          <div class="mkc-top"><span class="sym">${sym(x)}</span><b>${esc(x)}</b></div>
+          <div class="mkc-num">${fmtShare(total)}<span class="meta">of world ${what}</span></div>
+          <div class="mkw">${sq}${"<i></i>".repeat(100 - used)}</div>
+          <div class="mkc-lab">${parts.slice(0, 3).map((p, i) => `<span><i class="s${Math.min(i, 2)}"></i>${esc(ALL_NAMES[p.k])} <b>${fmtShare(p.s)}</b></span>`).join("")}${parts.length > 3 ? `<span>+${parts.length - 3} more</span>` : ""}</div>
+          <div class="mkc-pol"><span>Measures <b>[${ms.length}]</b></span><span>Export controls <b>[${controls}]</b></span></div></a>`;
+      }).join("")}</div>`;
       document.querySelectorAll("#mkMode button").forEach((b, i) => { b.classList.toggle("on", i === mode); b.setAttribute("aria-pressed", i === mode); });
     };
     document.querySelectorAll("#mkMode button").forEach((b, i) => { b.onclick = () => { mode = i; drawMarket(); }; });
