@@ -18,8 +18,9 @@
   const STAGES = V.stages.map(s => s.name);
   const STEP = Object.fromEntries(V.stages.map(s => [s.name, s.step]));
   const COOP = (V.cooperation || []).map(c => c.name);
+  const WEIGHTS = (V.weights || []).map(w => w.name);
   const DESC = {};
-  [...V.areas, ...V.instruments, ...V.stages, ...(V.cooperation || [])].forEach(x => { DESC[x.name] = x.desc; });
+  [...V.areas, ...V.instruments, ...V.stages, ...(V.cooperation || []), ...(V.weights || [])].forEach(x => { DESC[x.name] = x.desc; });
 
   /* ---------- helpers ---------- */
   const $ = id => document.getElementById(id);
@@ -78,6 +79,7 @@
     instrument: qs.get("instrument") || "",
     stage: qs.get("stage") || "",
     cooperation: qs.get("cooperation") || "",
+    weight: qs.get("weight") || "",
     source: qs.get("source") || "",
     q: qs.get("q") || "",
     sort: "articles",
@@ -110,8 +112,16 @@
     return `<span class="stage${cls}" data-tip="${esc(name + ": " + DESC[name])}">${pips}${esc(name)}</span>`;
   }
 
+  /** Market weight of an export control: the band, and the country's share of world mine production. */
+  function weightText(w) {
+    if (!w) return "";
+    if (w.band === "Not rated") return w.band;
+    return w.share > 0 ? `${w.band} · ${w.share}% of world ${String(w.mineral).toLowerCase()} mined` : `${w.band} · not listed separately by the USGS`;
+  }
+
   function card(m) {
-    const facts = [["Level", m.level], ["Bodies", m.bodies], ["Cooperation", m.cooperation], ["Foreign partner", partnersOf(m).join(", ")], ["Value as reported", m.value], ["Goals", (m.goals || []).join(", ")]]
+    const w = m.weight;
+    const facts = [["Level", m.level], ["Bodies", m.bodies], ["Cooperation", m.cooperation], ["Market weight", weightText(w)], ["Foreign partner", partnersOf(m).join(", ")], ["Value as reported", m.value], ["Goals", (m.goals || []).join(", ")]]
       .filter(f => f[1]).map(f => `<div><dt>${f[0]}</dt><dd>${esc(f[1])}</dd></div>`).join("");
     const srcs = m.articles.map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>
         <span class="meta">${a.kind === "official" ? '<b class="offtag">Official</b> ' : ""}${esc(a.outlet)} · ${fmtDate(a.date)}</span>
@@ -120,7 +130,7 @@
       <div class="m-top"><span class="m-ctry">${esc(NAMES[m.country])}</span><span class="m-area">${esc(m.area)} · ${esc(m.instrument)}</span>
         ${m.official ? '<span class="official" data-tip="At least one source is a government or state-company publication">✓ Official source</span>' : ""}</div>
       <h3>${esc(m.title)}</h3>
-      <div class="m-tags">${stageMark(m.status)}${m.minerals.map(x => `<span class="tag"><b>${sym(x)}</b>${esc(x)}</span>`).join("")}</div>
+      <div class="m-tags">${stageMark(m.status)}${w && (w.band === "Dominant supplier" || w.band === "Large supplier") ? `<span class="tag weight" data-tip="${esc(`${w.share}% of world ${w.mineral.toLowerCase()} mined. ${DESC[w.band] || ""}`)}">${esc(w.band)}</span>` : ""}${m.minerals.map(x => `<span class="tag"><b>${sym(x)}</b>${esc(x)}</span>`).join("")}</div>
       <div class="m-foot">${plural(m.articles.length, "source")} · first reported ${fmtDate(m.first_reported)}</div>
       <div class="detail"><p>${esc(m.summary)}</p><dl class="facts">${facts}</dl><h4>Sources</h4><ul class="srcs">${srcs}</ul></div>
     </article>`;
@@ -264,6 +274,23 @@
         <div class="coopby">${byMeasures.map(k => { const list = all.filter(m => m.country === k); return !list.length ? "" :
           `<div class="cooprow${c === k ? " on" : c ? " dim" : ""}"><span class="cr-name">${esc(NAMES[k])}</span><div class="coopbar thin">${strip(list, k, true)}</div><span class="cr-n">${list.length}</span></div>`; }).join("")}</div>`;
     }
+    if ($("leverage") && WEIGHTS.length) {
+      // every export control with a market weight, whatever the country and year filters say
+      const W = M.filter(m => m.weight);
+      const t = W.length, n = WEIGHTS.map(k => W.filter(m => m.weight.band === k).length);
+      const href = k => link({ weight: k, country: "", year: "", mineral: "" });
+      const lead = !t ? "No export controls are rated." : `<b>${n[0] + n[1]} of ${t}</b> export controls come from a country that mines 10% or more of the world's supply of the mineral it restricts.`;
+      const shareText = w => (w.band === "Not rated" ? "" : w.share > 0 ? `${w.share}% of world ${String(w.mineral).toLowerCase()}` : "not listed by the USGS");
+      $("leverage").innerHTML = `<p class="cooplead">${lead}</p>
+        <div class="coopbar">${WEIGHTS.map((k, i) => !n[i] ? "" : `<a class="cs w${i}" style="flex:${n[i]} 1 0" href="${href(k)}"
+          data-tip="${esc(k)}: ${plural(n[i], "measure")}">${n[i] / t > .06 ? n[i] : ""}</a>`).join("")}</div>
+        <div class="coopkeys four">${WEIGHTS.map((k, i) => `<a class="coopkey" href="${href(k)}" data-tip="${esc(DESC[k] || "")}">
+          <span class="ck-name"><i class="w${i}"></i>${esc(k)}</span><span class="ck-num">${n[i]}</span><span class="meta">${plural(n[i], "measure")}</span></a>`).join("")}</div>
+        ${WEIGHTS.map(k => { const list = W.filter(m => m.weight.band === k).sort((a, b) => (b.weight.share || 0) - (a.weight.share || 0)); return !list.length ? "" :
+          `<h3 class="coopsub">${esc(k)}</h3><div class="levlist">${list.map(m => `<div class="levrow"><span class="lv-ctry">${esc(NAMES[m.country])}</span>
+            <a class="lv-title" href="${link({ q: m.title, country: m.country, year: "", mineral: "" })}">${esc(m.title)}</a>
+            <span class="lv-share">${esc(shareText(m.weight))}</span>${stageMark(m.status)}</div>`).join("")}</div>`; }).join("")}`;
+    }
     if ($("bPartner")) $("bPartner").innerHTML = bars(count(rows, partnersOf).slice(0, 10), rows.length, k => link({ q: k, country: c }));
     if ($("bGoal")) $("bGoal").innerHTML = bars(count(rows, m => m.goals || []), rows.length);
 
@@ -336,7 +363,7 @@
 
   /* ---------- measures page ---------- */
   function measuresPage() {
-    const FILTERS = [["fYear", "year"], ["fCountry", "country"], ["fMineral", "mineral"], ["fArea", "area"], ["fInstrument", "instrument"], ["fStage", "stage"], ["fCoop", "cooperation"], ["fSource", "source"]];
+    const FILTERS = [["fYear", "year"], ["fCountry", "country"], ["fMineral", "mineral"], ["fArea", "area"], ["fInstrument", "instrument"], ["fStage", "stage"], ["fCoop", "cooperation"], ["fWeight", "weight"], ["fSource", "source"]];
     const fill = (id, label, names, values) => {
       $(id).innerHTML = `<option value="">${label}</option>` + names.map((x, i) => `<option value="${esc(values ? values[i] : x)}">${esc(x)}</option>`).join("");
     };
@@ -347,6 +374,7 @@
     fill("fArea", "All", AREAS);
     fill("fStage", "All", STAGES.filter(s => M.some(m => m.status === s)));
     if ($("fCoop")) fill("fCoop", "All", COOP);
+    if ($("fWeight")) fill("fWeight", "All", WEIGHTS);
     const fillInstruments = () => fill("fInstrument", "All", V.instruments.filter(i => !state.area || i.area === state.area).map(i => i.name));
     fillInstruments();
 
@@ -356,6 +384,7 @@
         (!state.country || m.country === state.country) && (!state.mineral || m.minerals.includes(state.mineral)) &&
         (state.sector < 0 || feeds(m, state.sector)) && (!state.area || m.area === state.area) &&
         (!state.instrument || m.instrument === state.instrument) && (!state.stage || m.status === state.stage) && (!state.cooperation || m.cooperation === state.cooperation) &&
+        (!state.weight || (m.weight && m.weight.band === state.weight)) &&
         (!state.source || (state.source === "official") === !!m.official) &&
         (!q || [m.title, m.summary, m.bodies, partnersOf(m).join(" ")].join(" ").toLowerCase().includes(q)));
       all.sort(state.sort === "new" ? (a, b) => b.first_reported.localeCompare(a.first_reported)
@@ -365,7 +394,7 @@
       $("count").textContent = filtered ? `${all.length} of ${M.length}` : String(M.length);
       $("active").innerHTML = filtered ? '<button id="reset" class="textbtn">Clear all filters</button>' : "";
       if (filtered) $("reset").onclick = () => {
-        Object.assign(state, { year: "", country: "", mineral: "", sector: -1, area: "", instrument: "", stage: "", cooperation: "", source: "", q: "", shown: 30 });
+        Object.assign(state, { year: "", country: "", mineral: "", sector: -1, area: "", instrument: "", stage: "", cooperation: "", weight: "", source: "", q: "", shown: 30 });
         remember(""); store("acm-year", ""); fillInstruments(); sync(); draw();
       };
       $("list").innerHTML = all.slice(0, state.shown).map(card).join("") || '<p class="meta">No measures match these filters.</p>';
@@ -374,7 +403,7 @@
       $("more").textContent = `Show more (${all.length - state.shown} left)`;
 
       // keep the address shareable
-      const url = link({ year: state.year, country: state.country, mineral: state.mineral, industry: state.sector, area: state.area, instrument: state.instrument, stage: state.stage, cooperation: state.cooperation, source: state.source, q: state.q });
+      const url = link({ year: state.year, country: state.country, mineral: state.mineral, industry: state.sector, area: state.area, instrument: state.instrument, stage: state.stage, cooperation: state.cooperation, weight: state.weight, source: state.source, q: state.q });
       history.replaceState(null, "", url.replace("measures.html", location.pathname));
     };
     const sync = () => {
@@ -560,6 +589,8 @@
       ${V.stages.map(st => `<tr class="first"><td>${stageMark(st.name)}</td><td>${esc(st.desc)}</td><td class="num">${M.filter(m => m.status === st.name).length}</td></tr>`).join("")}</table>`;
     if ($("vCoop")) $("vCoop").innerHTML = `<table class="vt"><tr><th>Cooperation</th><th>Meaning</th><th class="num">Measures</th></tr>
       ${(V.cooperation || []).map(c => `<tr class="first"><td>${esc(c.name)}</td><td>${esc(c.desc)}</td><td class="num">${M.filter(m => m.cooperation === c.name).length}</td></tr>`).join("")}</table>`;
+    if ($("vWeight")) $("vWeight").innerHTML = `<table class="vt"><tr><th>Market weight</th><th>Meaning</th><th class="num">Export controls</th></tr>
+      ${(V.weights || []).map(w => `<tr class="first"><td>${esc(w.name)}</td><td>${esc(w.desc)}</td><td class="num">${M.filter(m => m.weight && m.weight.band === w.name).length}</td></tr>`).join("")}</table>`;
     if ($("vMinerals")) $("vMinerals").innerHTML = Object.keys(MIN).map(x => `<a class="tag" href="${link({ mineral: x })}"><b>${sym(x)}</b>${esc(x)}</a>`).join("");
   }
 

@@ -29,6 +29,14 @@ pagetitle: "Markets · Africa Critical Minerals Policy Monitor"
 <p class="meta">Select a circle to see its measures, or a mineral in the key to pick it out. Circle sizes grow with each tenfold rise in tonnage, because bauxite is mined in hundreds of millions of tonnes and tantalum in hundreds; platinum group metals use platinum output. Production: USGS Mineral Commodity Summaries 2026.</p>
 ```
 
+## Export leverage
+
+```{=html}
+<p class="sub">An export control can raise the price a country gets only if the country supplies a large share of the world market. Each export control in the monitor is rated by how much of the world's supply the country mines.</p>
+<div id="leverage"></div>
+<p class="meta">Bands follow Chen (2026), who studies 112 mineral export restrictions and finds price gains only for suppliers above roughly 10% of the world market. Shares here are of mine production (USGS Mineral Commodity Summaries 2026), not of exports, so the rating is approximate.</p>
+```
+
 ## By mineral
 
 ```{=html}

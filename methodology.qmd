@@ -56,6 +56,13 @@ pagetitle: "Methodology · Africa Critical Minerals Policy Monitor"
 <div class="scroll" id="vCoop"></div>
 ```
 
+## Market weight
+
+```{=html}
+<p>Each export control is rated by the country's share of world mine production of the mineral it restricts; when it covers several minerals, the largest share counts. The bands follow Chen (2026), "Digging Up the Value Chain: Mineral Export Restrictions and Industrial Upgrading", which finds that export restrictions improve the seller's price only for suppliers above roughly 10% of the world market, and that the gains in processing stay at the first stage. That study measures share of world exports; this monitor uses share of mine production from the USGS, so the rating is an approximation. It says how much market weight a country has, not whether a given control worked.</p>
+<div class="scroll" id="vWeight"></div>
+```
+
 ## Reading the numbers
 
 ::: {.prose}

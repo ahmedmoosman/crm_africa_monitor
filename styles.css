@@ -395,3 +395,17 @@ table.vt .num{text-align:right;font-variant-numeric:tabular-nums;padding-right:0
 .cr-name{flex:0 0 104px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cr-n{flex:0 0 26px;text-align:right;color:var(--ink2);font-size:13px;font-variant-numeric:tabular-nums}
 @media (max-width:700px){.coopkeys{grid-template-columns:1fr}.coopby{grid-template-columns:1fr}.ck-num{font-size:28px}}
+/* market weight */
+.tag.weight{background:var(--top);color:#fff;font-weight:600}
+.w0{background:var(--top);color:#fff}
+.w1{background:color-mix(in srgb,var(--top) 55%,var(--surface));color:var(--ink)}
+.w2{background:var(--data);color:#fff}
+.w3{background:color-mix(in srgb,var(--ink) 30%,var(--surface));color:#fff}
+.cs.w1:hover{color:var(--ink)}
+.coopkeys.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.levlist{margin:0 0 22px}
+.levrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-size:14px;padding:7px 0;border-bottom:1px solid var(--line)}
+.lv-ctry{flex:0 0 110px;font-weight:600}
+.lv-title{flex:1 1 240px;min-width:0}
+.lv-share{color:var(--ink2)}
+@media (max-width:700px){.coopkeys.four{grid-template-columns:repeat(2,minmax(0,1fr))}.lv-ctry{flex-basis:100%}}
