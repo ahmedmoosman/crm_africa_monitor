@@ -323,17 +323,24 @@
         `<a class="cs c${i}" style="flex:${n} 1 0" href="${link({ cooperation: COOP[i], country })}"
           data-tip="${esc((country ? NAMES[country] + " · " : "") + COOP[i])}: ${share(n, t)} [${plural(n, "measure")}]">${!thin && n / t > .08 ? share(n, t) : ""}</a>`).join(""); };
       const all = P.filter(m => !onOverview || !state.mineral || m.minerals.includes(state.mineral));   // every country, same period and mineral
+      // a unit grid: one dot per measure, each country's dots sorted into three columns, no numbers on the page
       const n = split(rows), t = rows.length;
-      const lead = !t ? "No measures in this selection." : n[1]
-        ? `<b>${share(n[1], t)}</b> of measures involve another African country or a regional body [${n[1]} of ${t}].`
-        : `<b>None of the ${t}</b> measures involve another African country or a regional body.`;
+      const say = { [COOP[0]]: "alone", [COOP[1]]: "with African partners", [COOP[2]]: "with partners outside Africa" };
+      const rank = COOP.map((k, i) => [k, n[i]]).sort((x, y) => y[1] - x[1]).map(x => say[x[0]]);
+      const shareAf = k => { const l = all.filter(m => m.country === k); return l.length >= 8 ? split(l)[1] / l.length : -1; };
+      const best = [...byMeasures].sort((x, y) => shareAf(y) - shareAf(x))[0];
+      const lead = !t ? "No measures in this selection." : `Most often a government acts <b>${rank[0]}</b>, then ${rank[1]}; acting ${rank[2]} is the rarest.`
+        + (!c && best && shareAf(best) > 0 ? ` <b>${esc(NAMES[best])}</b> works with African neighbours more than any other country.` : "");
+      const dots = (list, i) => list.filter(m => m.cooperation === COOP[i]).map(m =>
+        `<a class="cd c${i}" href="${link({ q: m.title, country: m.country, year: "", mineral: "" })}" data-tip="${esc(NAMES[m.country])} · ${esc(m.title)}" aria-label="${esc(m.title)}"></a>`).join("");
       $("bCoop").innerHTML = `<p class="cooplead">${lead}</p>
-        <div class="coopbar">${strip(rows, c)}</div>
-        <div class="coopkeys">${COOP.map((k, i) => `<a class="coopkey" href="${link({ cooperation: k, country: c })}" data-tip="${esc(DESC[k] || "")}">
-          <span class="ck-name"><i class="c${i}"></i>${esc(k)}</span><span class="ck-num">${share(n[i], t)} <small>[${n[i]}]</small></span><span class="meta">${esc(DESC[k] || "")}</span></a>`).join("")}</div>
-        <h3 class="coopsub">Country by country <span class="meta">· number of measures on the right</span></h3>
-        <div class="coopby">${byMeasures.map(k => { const list = all.filter(m => m.country === k); return !list.length ? "" :
-          `<div class="cooprow${c === k ? " on" : c ? " dim" : ""}"><span class="cr-name">${esc(NAMES[k])}</span><div class="coopbar thin">${strip(list, k, true)}</div><span class="cr-n">${list.length}</span></div>`; }).join("")}</div>`;
+        <div class="cgrid">
+          <div class="cg-head"></div>${COOP.map((k, i) => `<a class="cg-head" href="${link({ cooperation: k, country: c })}" data-tip="${esc(DESC[k] || "")}"><i class="c${i}"></i>${esc(k)}</a>`).join("")}
+          ${byMeasures.map(k => { const list = all.filter(m => m.country === k); return !list.length ? "" :
+            `<div class="cg-row${c === k ? " on" : c ? " dim" : ""}"><a class="cg-name" href="${link({ country: k })}">${esc(NAMES[k])}</a>
+              ${COOP.map((_, i) => `<div class="cg-cell">${dots(list, i)}</div>`).join("")}</div>`; }).join("")}
+        </div>
+        <p class="meta anote">Each dot is one measure. Point at a dot to see which; select it to open it, or select a column heading for the full list.</p>`;
     }
     if ($("leverage") && WEIGHTS.length) {
       // every export control with a market weight, whatever the country and year filters say
