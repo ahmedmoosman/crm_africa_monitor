@@ -466,3 +466,10 @@ svg.areas{display:block;width:100%;min-width:760px;height:auto}
 .achips a.tag:hover{box-shadow:0 0 0 1.5px var(--ink)}
 .achips a.tag b{margin-left:4px}
 @media (max-width:700px){.aname{flex-basis:100%}}
+
+/* levers stream: scale bar, notes */
+.areas .ascale line{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.areas .tnote{font-size:12.5px;fill:var(--ink2)}
+.areas .tnb{font-weight:700;fill:var(--ink)}
+.areas .tarrow{fill:none;stroke:var(--ink);stroke-width:1.1}
+.areas .aband{stroke-width:1.2}

@@ -245,32 +245,42 @@
       const totals = AREAS.map(a => rows.filter(m => m.area === a).length), total = rows.length;
       const grid = AREAS.map(a => slots.map(sl => rows.filter(m => m.area === a && slot(m.first_reported.slice(0, 7)) === sl).length));
       const stackTop = slots.map((_, j) => grid.reduce((t, g) => t + g[j], 0)), max = Math.max(1, ...stackTop);
-      const W = 1000, H = 400, L = 38, PR = 640, T = 74, B = 34, n = slots.length;
-      const X = j => L + (n > 1 ? j / (n - 1) : .5) * (PR - L), Y = v => H - B - v / (max * 1.05) * (H - B - T);
-      let base = slots.map(() => 0);
+      const W = 1000, H = 420, L = 38, PR = 640, T = 84, B = 36, n = slots.length, mid = (T + H - B) / 2;
+      // a stream: the stack is centred on a middle line and its edges are smoothed, so the shape reads as a flow
+      const X = j => L + (n > 1 ? j / (n - 1) : .5) * (PR - L), Y = v => mid - v / max * (H - B - T) * .96;
+      const curve = pts => pts.map(([x, y], j) => { if (!j) return `${x.toFixed(1)} ${y.toFixed(1)}`; const [px, py] = pts[j - 1], mx = ((px + x) / 2).toFixed(1);
+        return `C${mx} ${py.toFixed(1)} ${mx} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }).join("");
+      let base = stackTop.map(t => -t / 2);
       const bands = AREAS.map((a, i) => { const lo = base, hi = base.map((v, j) => v + grid[i][j]); base = hi;
-        return { a, i, lo, hi, d: "M" + hi.map((v, j) => `${X(j).toFixed(1)} ${Y(v).toFixed(1)}`).join("L") + "L" + lo.map((v, j) => `${X(j).toFixed(1)} ${Y(v).toFixed(1)}`).reverse().join("L") + "Z" }; });
+        return { a, i, lo, hi, d: "M" + curve(hi.map((v, j) => [X(j), Y(v)])) + "L" + curve(lo.map((v, j) => [X(j), Y(v)]).reverse()) + "Z" }; });
       const order = [...bands].reverse();                            // labels run top to bottom, like the stack
-      const step = max <= 12 ? 5 : max <= 40 ? 10 : 20, ticks = [];
-      for (let v = step; v <= max; v += step) ticks.push(v);
       const lead = AREAS[totals.indexOf(Math.max(...totals))];
       const years = [...new Set(slots.map(sl => sl.slice(0, 4)))];
+      const peak = stackTop.indexOf(max), unit = max >= 40 ? 20 : max >= 12 ? 10 : max >= 6 ? 5 : 1;
+      const slotName = sl => oneYear ? new Date(sl + "-15").toLocaleString("en", { month: "long" }) + " " + sl.slice(0, 4)
+        : ["the first", "the second", "the third", "the last"][+sl.slice(-1) - 1] + " quarter of " + sl.slice(0, 4);
+      const px = X(peak), py = Y(max / 2), note = peak > n * .45 && n > 2;   // room for the note only when the peak is on the right
       $("levers").innerHTML = !total ? '<p class="meta">No measures in this selection.</p>' : `<div class="scroll"><svg class="areas" viewBox="0 0 ${W} ${H}" role="img" aria-label="Measures first reported over time, by policy area">
-          <defs><marker id="larr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" class="tarrhead"/></marker></defs>
+          <defs><marker id="larr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" class="tarrhead"/></marker>
+            <linearGradient id="afade" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".12" stop-color="#fff" stop-opacity="1"/></linearGradient>
+            <mask id="amask"><rect x="0" y="0" width="${W}" height="${H}" fill="url(#afade)"/></mask></defs>
           <text x="${L}" y="26" class="atitle"><tspan class="atb">${esc(lead)}</tspan> is the lever pulled most:</text>
           <text x="${L}" y="50" class="atitle">${totals[AREAS.indexOf(lead)]} of ${plural(total, "measure")}</text>
-          ${ticks.map(v => `<line x1="${L}" x2="${PR}" y1="${Y(v)}" y2="${Y(v)}" class="agrid"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" class="ttick">${v}</text>`).join("")}
-          ${bands.map(b => `<path d="${b.d}" style="fill:${HUE[b.i]}" class="aband" data-go="${link({ area: b.a, country: c })}"
-            data-tip="${esc(b.a)}: ${plural(totals[b.i], "measure")} (${pct(totals[b.i], total)}%). ${esc(DESC[b.a] || "")}"/>`).join("")}
-          <line x1="${L}" x2="${PR}" y1="${Y(0)}" y2="${Y(0)}" class="tbase"/>
-          ${oneYear ? slots.map((sl, j) => `<text x="${X(j)}" y="${H - B + 18}" text-anchor="middle" class="ttick">${new Date(sl + "-15").toLocaleString("en", { month: "short" })}</text>`).join("")
-            : years.map(y => { const j = slots.indexOf(y + "-Q1"); return j < 0 ? "" : `<text x="${X(j)}" y="${H - B + 18}" text-anchor="${j ? "middle" : "start"}" class="tyr">${y}</text>`; }).join("")}
-          ${order.map((b, r) => { const ly = T + 6 + r * ((H - B - T - 12) / (order.length - 1 || 1)), ey = Y((b.lo[n - 1] + b.hi[n - 1]) / 2), ex = PR + 14 + r * 5;
+          ${oneYear ? slots.map((sl, j) => `<text x="${X(j)}" y="${H - B + 20}" text-anchor="middle" class="ttick">${new Date(sl + "-15").toLocaleString("en", { month: "short" })}</text>`).join("")
+            : years.map(y => { const j = slots.indexOf(y + "-Q1"); return j < 0 ? "" : `<line x1="${X(j)}" x2="${X(j)}" y1="${T - 6}" y2="${H - B + 6}" class="agrid"/><text x="${X(j) + 6}" y="${H - B + 20}" class="tyr">${y}</text>`; }).join("")}
+          <g mask="url(#amask)">${bands.map(b => `<path d="${b.d}" style="fill:${HUE[b.i]}" class="aband" data-go="${link({ area: b.a, country: c })}"
+            data-tip="${esc(b.a)}: ${plural(totals[b.i], "measure")} (${pct(totals[b.i], total)}%). ${esc(DESC[b.a] || "")}"/>`).join("")}</g>
+          <g class="ascale"><line x1="${L + 4}" x2="${L + 4}" y1="${H - B - 4}" y2="${H - B - 4 - unit / max * (H - B - T) * .96}"/>
+            <text x="${L + 11}" y="${H - B - 6}" class="ttick">${plural(unit, "measure")}</text></g>
+          ${note ? `<text class="tnote" x="${px - 150}" y="${T - 20}" text-anchor="end"><tspan class="tnb">${plural(max, "measure")}</tspan> in ${slotName(slots[peak])},</text>
+            <text class="tnote" x="${px - 150}" y="${T - 5}" text-anchor="end">the busiest ${oneYear ? "month" : "quarter"}</text>
+            <path class="tarrow" d="M${px - 143} ${T - 16} Q${px - 60} ${T - 26} ${px - 8} ${py - 6}" marker-end="url(#larr)"/>` : ""}
+          ${order.map((b, r) => { const ly = T + 10 + r * ((H - B - T - 20) / (order.length - 1 || 1)), ey = Y((b.lo[n - 1] + b.hi[n - 1]) / 2), ex = PR + 14 + r * 5;
             return `<path class="aelbow" style="stroke:${HUE[b.i]}" d="M${PR + 3} ${ey.toFixed(1)} H${ex} V${ly.toFixed(1)} H${PR + 62}" marker-end="url(#larr)"/>
               <rect x="${PR + 70}" y="${ly - 6}" width="11" height="11" rx="2.5" style="fill:${HUE[b.i]}"/>
               <text x="${PR + 88}" y="${ly + 4}" class="alab" data-go="${link({ area: b.a, country: c })}"><tspan class="atb">${esc(b.a)}</tspan> · ${plural(totals[b.i], "measure")} (${pct(totals[b.i], total)}%)</text>`; }).join("")}
         </svg></div>
-        <p class="meta anote">Measures by the ${oneYear ? "month" : "quarter"} they were first reported. Select a band or a label to read its measures.</p>
+        <p class="meta anote">The stream is as thick as the number of measures first reported each ${oneYear ? "month" : "quarter"}; each colour is a policy area. Select a band or a label to read its measures.</p>
         <div class="alist">${AREAS.map((a, i) => `<div class="arow"><a class="aname" href="${link({ area: a, country: c })}" data-tip="${esc(DESC[a] || "")}"><i style="background:${HUE[i]}"></i>${esc(a)}</a>
           <span class="achips">${V.instruments.filter(x => x.area === a).map(x => { const k = rows.filter(m => m.instrument === x.name).length;
             return `<a class="tag" href="${link({ instrument: x.name, country: c })}" data-tip="${esc(x.desc)}">${esc(x.name)} <b>${k}</b></a>`; }).join("")}</span></div>`).join("")}</div>`;
