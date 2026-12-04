@@ -529,8 +529,9 @@ svg.goals{display:block;width:100%;min-width:720px;height:auto}
 .cs.st3{background:#0b4f52}.cs.st2{background:#5aa5a6}.cs.st1{background:#bfdcdc;color:var(--ink)}
 .cs.st1:hover{color:var(--ink)}
 #stages .ck-name i.tk{width:7px;height:16px}
-#stages .ck-num small{font:400 15px var(--head);color:var(--ink2)}
+#stages .ck-num small,#bCoop .ck-num small{font:400 15px var(--head);color:var(--ink2)}
 #stages .coopkeys{margin-bottom:12px}
+.coopsub .meta{font-size:13px;font-weight:400}
 @media (max-width:700px){
   #stages .coopkeys{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   #stages .coopkey{padding:10px 10px 12px}
@@ -538,4 +539,13 @@ svg.goals{display:block;width:100%;min-width:720px;height:auto}
   #stages .ck-name{font-size:13px}
   #stages .ck-num{font-size:24px}
   #stages .ck-num small{display:block;font-size:13px}
+}
+@media (max-width:700px){
+  #bCoop .coopkeys{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  #bCoop .coopkey{padding:10px 10px 12px}
+  #bCoop .coopkey .meta{display:none}
+  #bCoop .ck-name{font-size:13px;align-items:flex-start}
+  #bCoop .ck-name i{margin-top:3px}
+  #bCoop .ck-num{font-size:24px;margin-top:auto}
+  #bCoop .ck-num small{display:block;font-size:13px}
 }

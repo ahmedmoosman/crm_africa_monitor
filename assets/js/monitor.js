@@ -321,17 +321,17 @@
       const split = list => COOP.map(k => list.filter(m => m.cooperation === k).length);
       const strip = (list, country, thin) => { const t = list.length; return split(list).map((n, i) => !n ? "" :
         `<a class="cs c${i}" style="flex:${n} 1 0" href="${link({ cooperation: COOP[i], country })}"
-          data-tip="${esc((country ? NAMES[country] + " · " : "") + COOP[i])}: ${plural(n, "measure")} (${share(n, t)})">${!thin && n / t > .08 ? share(n, t) : ""}</a>`).join(""); };
+          data-tip="${esc((country ? NAMES[country] + " · " : "") + COOP[i])}: ${share(n, t)} [${plural(n, "measure")}]">${!thin && n / t > .08 ? share(n, t) : ""}</a>`).join(""); };
       const all = P.filter(m => !onOverview || !state.mineral || m.minerals.includes(state.mineral));   // every country, same period and mineral
       const n = split(rows), t = rows.length;
       const lead = !t ? "No measures in this selection." : n[1]
-        ? `<b>${n[1]} of ${t}</b> measures (${share(n[1], t)}) involve another African country or a regional body.`
+        ? `<b>${share(n[1], t)}</b> of measures involve another African country or a regional body [${n[1]} of ${t}].`
         : `<b>None of the ${t}</b> measures involve another African country or a regional body.`;
       $("bCoop").innerHTML = `<p class="cooplead">${lead}</p>
         <div class="coopbar">${strip(rows, c)}</div>
         <div class="coopkeys">${COOP.map((k, i) => `<a class="coopkey" href="${link({ cooperation: k, country: c })}" data-tip="${esc(DESC[k] || "")}">
-          <span class="ck-name"><i class="c${i}"></i>${esc(k)}</span><span class="ck-num">${share(n[i], t)}</span><span class="meta">${plural(n[i], "measure")}</span></a>`).join("")}</div>
-        <h3 class="coopsub">Country by country</h3>
+          <span class="ck-name"><i class="c${i}"></i>${esc(k)}</span><span class="ck-num">${share(n[i], t)} <small>[${n[i]}]</small></span><span class="meta">${esc(DESC[k] || "")}</span></a>`).join("")}</div>
+        <h3 class="coopsub">Country by country <span class="meta">· number of measures on the right</span></h3>
         <div class="coopby">${byMeasures.map(k => { const list = all.filter(m => m.country === k); return !list.length ? "" :
           `<div class="cooprow${c === k ? " on" : c ? " dim" : ""}"><span class="cr-name">${esc(NAMES[k])}</span><div class="coopbar thin">${strip(list, k, true)}</div><span class="cr-n">${list.length}</span></div>`; }).join("")}</div>`;
     }
