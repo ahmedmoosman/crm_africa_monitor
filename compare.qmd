@@ -9,5 +9,5 @@ pagetitle: "Compare · Africa Critical Minerals Policy Monitor"
   <div class="toolbar" id="cBar"></div>
 </div>
 <div id="compare"></div>
-<p class="meta" style="margin-top:14px">Bars are shares of each country's own measures, because countries are covered by different numbers of outlets. A measure can have several goals or partners, so those shares can add to more than 100%.</p>
+<p class="meta" style="margin-top:14px">Bars are shares of each country's own measures, because countries are covered by different numbers of outlets. The number in brackets is the count of measures: read a share from a country with few measures with care. A measure can have several minerals, goals or partners, so those shares can add to more than 100%. Cooperation counts governments, state bodies and regional institutions only, while Foreign partner also counts companies, so a country can show a foreign partner from Africa and still 0% with African partners.</p>
 ```

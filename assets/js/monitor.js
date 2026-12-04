@@ -31,7 +31,7 @@
   const pct = (n, d) => (d ? Math.round(n / d * 100) : 0);
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const fmtDate = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-  const fmtShare = s => (s >= 10 ? Math.round(s) : s.toFixed(1)) + "%";
+  const fmtShare = s => s.toFixed(1) + "%";
   const sym = x => (MIN[x] || { sym: "" }).sym;
 
   /** A native select is as wide as its longest option: size an inline one to the chosen option. */
@@ -190,7 +190,7 @@
           ...Object.keys(MIN).filter(x => x !== "Sector-wide" && !M.some(m => m.minerals.includes(x))).map(x => x.toLowerCase())];
         const top = Object.entries(rows.reduce((o, m) => { o[m.country] = (o[m.country] || 0) + 1; return o; }, {})).sort((x, y) => y[1] - x[1]).slice(0, 2);
         const single = rows.filter(m => m.articles.length === 1).length;
-        $("datanote").innerHTML = !rows.length ? "" : `<b>Read with care.</b> ${!c && top.length === 2 ? `${pct(top[0][1] + top[1][1], rows.length)}% of these measures come from ${[0, 1].map(i => (top[i][0] === "CD" ? "the " : "") + esc(NAMES[top[i][0]])).join(" and ")}, the two countries read most closely. ` : ""}${pct(single, rows.length)}% rest on a single source. An AI model read the sources and classified each measure; every one links to the passages it rests on.${none.length ? ` No measure was found for ${esc(list(none))}.` : ""} <a href="methodology.html">How to read the numbers</a>`;
+        $("datanote").innerHTML = !rows.length ? "" : `<b>Read with care.</b> ${!c && top.length === 2 ? `${pct(top[0][1] + top[1][1], rows.length)}% of these measures come from ${[0, 1].map(i => (top[i][0] === "CD" ? "the " : "") + esc(NAMES[top[i][0]])).join(" and ")}, the two countries read most closely. ` : ""}${pct(single, rows.length)}% rest on a single source. An AI model read the sources and classified each measure; every one links to the passages it rests on.${none.length ? ` No measure was found for ${esc(list(none))}.` : ""} <a href="methodology.html">How to read the numbers</a>${DATA.stats.built ? ` · Updated ${fmtDate(DATA.stats.built)}` : ""}`;
       }
       $("hSearch").onsubmit = e => { e.preventDefault(); location.href = link({ q: $("hq").value.trim(), country: c }); };
     }
@@ -224,7 +224,7 @@
       const cols = [...minerals.filter(x => x !== "Sector-wide").slice(0, 8), "Sector-wide"], cell = {};
       let max = 1;
       P.forEach(m => m.minerals.forEach(x => { const k = m.country + "|" + x; cell[k] = (cell[k] || 0) + 1; max = Math.max(max, cell[k]); }));
-      const head = cols.map(x => `<th class="${state.mineral === x && onOverview ? "on" : ""}" data-tip="${esc(x)}"><span class="hsym">${sym(x)}</span><span class="hname">${esc(x === "Sector-wide" ? "Sector" : x.replace(/ \(.*| &.*| group.*/, ""))}</span></th>`).join("");
+      const head = cols.map(x => `<th class="${state.mineral === x && onOverview ? "on" : ""}" data-tip="${esc(x)}"><span class="hsym">${sym(x)}</span><span class="hname">${esc(x.replace(/ \(.*| &.*| group.*/, ""))}</span></th>`).join("");
       const body = byMeasures.map(k => {
         const best = Math.max(0, ...cols.slice(0, -1).map(x => cell[k + "|" + x] || 0));
         // pick out a leader only when one mineral, or two at most, is clearly ahead
@@ -243,7 +243,7 @@
       $("heat").innerHTML = `<table class="heat"><tr><th></th>${head}</tr>${body}</table>
         <div class="hlegend"><span><i class="lg top"></i>Each country's most targeted mineral</span><span><i class="lg none"></i>None</span>
           <span><i class="lg ramp"></i>fewer → more</span></div>
-        <p class="meta">Counted from measures reported ${state.year ? "in " + state.year : YEARS.length > 1 ? "from " + YEARS[0] + " to " + YEARS[YEARS.length - 1] : "in " + YEARS[0]}. "Sector" holds measures that apply to all mining. Point at a cell for its number; select it to read the measures.</p>`;
+        <p class="meta">Counted from measures reported ${state.year ? "in " + state.year : YEARS.length > 1 ? "from " + YEARS[0] + " to " + YEARS[YEARS.length - 1] : "in " + YEARS[0]}. "Sector-wide" holds measures that apply to all mining. Point at a cell for its number; select it to read the measures.</p>`;
     }
 
     if ($("levers")) { const drawLevers = () => {
@@ -466,7 +466,7 @@
         <div class="scroll"><svg class="goals" viewBox="0 0 ${W} ${H}" role="img" aria-label="Policy goals by number of measures">
           <line class="gshelf" x1="20" x2="${W - 20}" y1="${base}" y2="${base}"/>
           ${K.map(key => { const r = Math.sqrt(g[key]) * s, ri = Math.sqrt(e[key] || 0) * s, w = Math.max(2 * r, SLOT), cx = x + w / 2; x += w + GAP;
-            return `<g class="gb" data-go="${link({ q: key, country: c })}" data-tip="${esc(key)}: ${plural(g[key], "measure")} (${pct(g[key], rows.length)}%), ${e[key] || 0} in effect">
+            return `<g class="gb" data-go="${link({ q: key, country: c })}" data-tip="${esc(key)}: ${pct(g[key], rows.length)}% [${plural(g[key], "measure")}], ${e[key] || 0} in effect">
               <circle class="go" cx="${cx.toFixed(1)}" cy="${(base - r).toFixed(1)}" r="${r.toFixed(1)}"/><circle class="gi" cx="${cx.toFixed(1)}" cy="${(base - ri).toFixed(1)}" r="${ri.toFixed(1)}"/>
               <text class="gnum" x="${cx.toFixed(1)}" y="${base + 26}" text-anchor="middle">${pct(g[key], rows.length)}% <tspan class="gn2">[${g[key]}]</tspan></text>
               ${two(key).map((t, i) => `<text class="glab" x="${cx.toFixed(1)}" y="${base + 44 + i * 15}" text-anchor="middle">${esc(t)}</text>`).join("")}</g>`; }).join("")}
@@ -529,9 +529,9 @@
     if ($("matrix")) {
       const cols = Object.keys(MIN).filter(x => MIN[x].uses.length);
       $("matrix").innerHTML = `<table class="mx"><tr><th></th>${cols.map(x => `<th data-tip="${esc(x)}">${sym(x)}</th>`).join("")}<th class="tot">Measures</th></tr>
-        ${SECTORS.map((s, i) => `<tr><th class="r"><a href="${link({ industry: i, country: c })}">${s}</a></th>
+        ${SECTORS.map((s, i) => [s, i, rows.filter(m => feeds(m, i)).length]).sort((x, y) => y[2] - x[2]).map(([s, i, n]) => `<tr><th class="r"><a href="${link({ industry: i, country: c })}">${s}</a></th>
           ${cols.map(x => { const on = MIN[x].uses.includes(i); return `<td><span class="pip${on ? "" : " off"}" data-tip="${esc(x)}${on ? " is a main input to " + s : ": not a main input"}"></span></td>`; }).join("")}
-          <td class="tot">${rows.filter(m => feeds(m, i)).length}</td></tr>`).join("")}</table>`;
+          <td class="tot">${n}</td></tr>`).join("")}</table>`;
     }
   }
 
@@ -584,7 +584,14 @@
       FILTERS.forEach(([id, k]) => { if ($(id)) $(id).value = state[k]; });
       $("fSector").value = state.sector >= 0 ? state.sector : "";
       $("q").value = state.q;
+      if (state.weight || state.sector >= 0) moreFilters(true);     // a hidden filter in use must be visible
     };
+    // the two filters that apply to few measures sit behind "More filters"
+    const moreFilters = open => { const bar = document.querySelector(".filters"), b = $("moreF"); if (!bar || !b) return;
+      bar.classList.toggle("open", open); b.textContent = open ? "Fewer filters" : "More filters"; b.setAttribute("aria-expanded", String(open)); };
+    if ($("moreF")) $("moreF").onclick = () => { const open = !document.querySelector(".filters").classList.contains("open");
+      if (!open && (state.weight || state.sector >= 0)) { state.weight = ""; state.sector = -1; state.shown = 30; draw(); }
+      moreFilters(open); };
 
     FILTERS.forEach(([id, k]) => {
       if ($(id)) $(id).onchange = e => {
@@ -609,7 +616,7 @@
     if (picked.length < 2) picked = byMeasures.slice(0, 3);
 
     const share = (items, d) => items.map(([k, n]) => `<div class="cbar" data-tip="${esc(k)}: ${n} of ${plural(d, "measure")}">
-      <span>${esc(k)}</span><i><b style="width:${pct(n, d)}%"></b></i><em>${pct(n, d)}%</em></div>`).join("") || '<p class="meta">None reported.</p>';
+      <span>${esc(k)}</span><i><b style="width:${pct(n, d)}%"></b></i><em>${pct(n, d)}% <small>[${n}]</small></em></div>`).join("") || '<p class="meta">None reported.</p>';
     const fixed = (names, f) => r => share(names.map(k => [k, r.filter(m => f(m) === k).length]), r.length);   // same rows in every column
 
     const draw = () => {
@@ -621,7 +628,7 @@
         ${cols.map(({ k, r }) => `<div class="ccell"><div class="ccn">${esc(NAMES[k])}</div>${r.length || title === "Measures" ? f(r, k) : '<p class="meta">No measures.</p>'}</div>`).join("")}${spare ? "<div></div>" : ""}</div>`;
       $("compare").innerHTML =
         `<div class="crow top" ${tpl}><div class="chead"><span class="meta">${esc(mineral || "All minerals")} · measures reported ${period}</span></div>
-          ${cols.map(({ k }) => `<div class="ccell"><span class="code">${k}</span><b>${esc(NAMES[k])}</b></div>`).join("")}
+          ${cols.map(({ k }) => `<div class="ccell"><b>${esc(NAMES[k])}</b></div>`).join("")}
           ${spare ? '<button type="button" class="addbtn caddcell">+ Add a country</button>' : ""}</div>` +
         row("Measures", "", r => `<span class="cnum">${r.length}</span><span class="meta"> from ${plural(sourcesOf(r), "source")}</span>`) +
         row("Stage", "How far measures have got", fixed(STAGES.filter(s => STEP[s]), m => m.status)) +
@@ -636,7 +643,7 @@
           .map(m => `<div class="cm"><a href="${link({ country: k, q: m.title })}">${esc(m.title)}</a><div class="meta">${esc(m.status)} · ${plural(m.articles.length, "source")}</div></div>`).join(""));
 
       // toolbar: one chip per country (a dropdown to swap it, a cross to remove it), then the filters
-      $("cBar").innerHTML = cols.map(({ k }, i) => `<span class="pick"><span class="code">${k}</span>
+      $("cBar").innerHTML = cols.map(({ k }, i) => `<span class="pick">
           <select data-i="${i}" aria-label="Country ${i + 1}">${CODES.filter(o => o === k || !picked.includes(o))
             .map(o => `<option value="${o}"${o === k ? " selected" : ""}>${esc(NAMES[o])}</option>`).join("")}</select>
           ${cols.length > 2 ? `<button type="button" class="x" data-i="${i}" aria-label="Remove ${esc(NAMES[k])}">×</button>` : ""}</span>`).join("") +
@@ -713,7 +720,7 @@
     const W = Math.max(280, Math.min(900, avail)), small = W < 600, H = small ? Math.round(W * 1.15) : 500, L = small ? 34 : 52, B = 48, T = 34, R = small ? 10 : 26;
     const maxX = Math.max(10, ...pts.map(p => p.s)) * 1.08, topN = Math.max(5, ...pts.map(p => p.n)), maxY = topN * 1.15;
     const X = v => L + v / maxX * (W - L - R), Y = v => H - B - v / maxY * (H - B - T);
-    const xTicks = [0, 20, 40, 60, 80].filter(v => v < maxX), yTicks = [.25, .5, .75, 1].map(f => Math.round(topN * f));
+    const xTicks = [0, 20, 40, 60, 80].filter(v => v < maxX), yStep = topN <= 10 ? 2 : topN <= 25 ? 5 : topN <= 60 ? 10 : 20, yTicks = Array.from({ length: Math.floor(topN / yStep) }, (_, i) => (i + 1) * yStep);
     const sizes = [100, 1e5, 1e8], side = t => radius(t) * (small ? 1.35 : 1.8), inSym = p => radius(p.t) >= 12 && sym(p.x).length <= 3;
     const lead = [...pts].sort((p, q) => q.s * q.n - p.s * p.n)[0];
     const boxes = [], tags = pts.filter(p => p.s > 8 || p.n >= topN * .4).sort((p, q) => q.s * q.n - p.s * p.n).slice(0, small ? 8 : 99).map(p => {
@@ -771,6 +778,7 @@
     ];
     $("funnel").innerHTML = steps.map(([k, n, p]) => `<div class="step"><span class="k">${k}</span><b>${Number(n).toLocaleString()}</b>
       <span class="track"><i style="width:${Math.max(2, Math.sqrt(n / steps[0][1]) * 100)}%"></i></span><p>${p}</p></div>`).join("");
+    if ($("vCite")) $("vCite").textContent = `${location.origin}${location.pathname.replace(/[^/]*$/, "")} (data as of ${fmtDate(s.built)}).`;
     $("asof").textContent = `Articles dated ${fmtDate(s.from)} to ${fmtDate(s.to)}. Site built ${fmtDate(s.built)}. Bar lengths use a square-root scale so the small steps stay visible.`;
 
     if ($("vInstruments")) $("vInstruments").innerHTML = `<table class="vt"><tr><th>Policy area</th><th>Instrument</th><th>What it covers</th><th class="num">Measures</th></tr>

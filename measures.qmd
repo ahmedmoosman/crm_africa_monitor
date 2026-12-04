@@ -17,12 +17,13 @@ pagetitle: "Measures · Africa Critical Minerals Policy Monitor"
   <label class="ctl"><span>Instrument</span><select id="fInstrument"></select></label>
   <label class="ctl"><span>Stage</span><select id="fStage"></select></label>
   <label class="ctl"><span>Cooperation</span><select id="fCoop"></select></label>
-  <label class="ctl"><span>Market weight</span><select id="fWeight"></select></label>
-  <label class="ctl"><span>Industry</span><select id="fSector"></select></label>
+  <label class="ctl extra"><span>Market weight</span><select id="fWeight"></select></label>
+  <label class="ctl extra"><span>Industry</span><select id="fSector"></select></label>
   <label class="ctl"><span>Source</span><select id="fSource"><option value="">All</option><option value="official">With an official source</option><option value="press">Press only</option></select></label>
+  <button type="button" class="textbtn" id="moreF" aria-expanded="false">More filters</button>
 </div>
 <div class="listhead">
-  <div><b id="count"></b> measures <span id="active"></span></div>
+  <div><b id="count"></b> measures <span id="active"></span> <a class="textbtn dl" href="data/measures.csv" download>Download all as CSV</a></div>
   <label class="ctl"><span>Sort</span><select id="fSort"><option value="articles">Most covered</option><option value="new">Newest first</option></select></label>
 </div>
 <div class="cards" id="list"></div>

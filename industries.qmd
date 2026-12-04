@@ -12,13 +12,13 @@ pagetitle: "Markets · Africa Critical Minerals Policy Monitor"
 
 ::: {.panel-tabset}
 
-## Market power
+## World supply
 
 ```{=html}
 <p class="sub">Each card has 100 squares for the world total. The coloured squares are the share in the monitored countries, largest holder darkest. Underneath: how many measures target the mineral, and how many of them control exports, and the industries the mineral feeds.</p>
 <div class="seg" id="mkMode"><button class="on">Mine production</button><button>Reserves</button></div>
 <div id="market"></div>
-<p class="meta" style="margin-top:14px">Production and reserves: U.S. Geological Survey, Mineral Commodity Summaries 2026 (2025 estimates). Only countries the USGS lists separately are shown, so small producers are missing. Platinum group metals use platinum output. Uranium is not in the USGS summaries. Measure counts are from this monitor.</p>
+<p class="meta" style="margin-top:14px">Production and reserves: U.S. Geological Survey, Mineral Commodity Summaries 2026 (2025 estimates). Only countries the USGS lists separately are shown, so small producers are missing. Platinum group metals use platinum output. Uranium is not in the USGS summaries. Measure counts are from this monitor. The industries each mineral feeds are background reference on typical end uses, not taken from the press coverage.</p>
 ```
 
 ## Policy against supply
@@ -29,7 +29,7 @@ pagetitle: "Markets · Africa Critical Minerals Policy Monitor"
 <p class="meta">Select a square to see its measures, or a mineral in the key to pick it out. Square sizes grow with each tenfold rise in tonnage, because bauxite is mined in hundreds of millions of tonnes and tantalum in hundreds; platinum group metals use platinum output. Production: USGS Mineral Commodity Summaries 2026.</p>
 ```
 
-## Export leverage
+## Market weight
 
 ```{=html}
 <p class="sub">Each export control in the monitor is placed by the country's share of world mine production of the mineral it restricts.</p>
@@ -43,10 +43,7 @@ pagetitle: "Markets · Africa Critical Minerals Policy Monitor"
 <p class="sub">Which mineral feeds which industry. A filled square means the mineral is a main input to that industry; the last column counts the measures touching any of those minerals.</p>
 <div class="toolbar" data-country-select style="margin-bottom:16px"></div>
 <div class="scroll" id="matrix"></div>
+<p class="meta" style="margin-top:16px">Industries are listed by number of measures. The links between minerals and industries are background reference on typical end uses. They are not taken from the press coverage.</p>
 ```
 
 :::
-
-```{=html}
-<p class="meta" style="margin-top:16px">The links between minerals and industries are background reference on typical end uses. They are not taken from the press coverage.</p>
-```

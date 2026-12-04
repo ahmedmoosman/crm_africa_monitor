@@ -16,6 +16,18 @@ pagetitle: "Methodology · Africa Critical Minerals Policy Monitor"
 
 ::: {.panel-tabset}
 
+## Reading the numbers
+
+::: {.prose}
+1. **Counts show attention, not policy volume.** Every figure counts measures as the press or official websites reported them.
+2. **Compare shares, not totals.** Coverage differs widely by country. The DRC and Zambia are read most closely, through national outlets and official websites. The other 13 countries are read mostly through trade press and news search, with official websites added where they could be collected. Morocco, Mali, Madagascar, Botswana and Namibia have only a handful of articles each.
+3. **Stage is the latest one reported.** It is not checked against official gazettes.
+4. **Amounts are press claims.** They are missing for most measures and are never added up.
+5. **An AI model did the reading.** Anthropic's Claude models read each article and publication, decided whether it reports a measure, and wrote the title, summary and classification. No person has reviewed every measure, and no accuracy rate has been measured. The one automatic check is that the passage quoted from each source appears word for word in that source.
+6. **Go to the original source.** Every measure carries a passage copied from each source, so open the measure and check it before relying on it.
+7. **Small countries swing widely.** A share from a country with a handful of measures can change with one new report: Madagascar's five measures make each one worth 20 points.
+:::
+
 ## What is counted
 
 ::: {.prose}
@@ -70,16 +82,6 @@ pagetitle: "Methodology · Africa Critical Minerals Policy Monitor"
 <div class="scroll" id="vWeight"></div>
 ```
 
-## Reading the numbers
-
-::: {.prose}
-1. **Counts show attention, not policy volume.** Every figure counts measures as the press or official websites reported them.
-2. **Compare shares, not totals.** Coverage differs widely by country. The DRC and Zambia are read most closely, through national outlets and official websites. The other 13 countries are read mostly through trade press and news search, with official websites added where they could be collected. Morocco, Mali, Madagascar, Botswana and Namibia have only a handful of articles each.
-3. **Stage is the latest one reported.** It is not checked against official gazettes.
-4. **Amounts are press claims.** They are missing for most measures and are never added up.
-5. **Go to the original source.** An AI model read each article and wrote the classification. Every measure carries a passage copied word for word from each source, so open the measure and check it before relying on it.
-:::
-
 ## Sources
 
 ::: {.prose}
@@ -112,6 +114,10 @@ The bodies read are:
 **Not yet covered.** Official gazettes and parliaments are not read directly in most countries, so decrees, orders and statutory instruments enter only when a ministry or the press reports them. In the DRC the Ministry of Mines, ARECOMS and the Journal Officiel have no usable feed, nor do Zambia's Government Gazette and Parliament. The mining ministries of Mali, Namibia and Botswana and several other sites could not be collected, some because they block automated reading.
 
 **Market data.** World production and reserves come from the U.S. Geological Survey's Mineral Commodity Summaries 2026. The industries each mineral feeds are background reference on typical end uses.
+
+**Download and corrections.** The full list is available as a spreadsheet: [measures.csv](data/measures.csv). If a measure is wrong, missing or out of date, please [report it](https://github.com/ahmedmoosman/crm_africa_monitor/issues).
+
+**How to cite.** Osman, A. M. (2026). *Africa Critical Minerals Policy Monitor*. <span id="vCite"></span>
 :::
 
 :::

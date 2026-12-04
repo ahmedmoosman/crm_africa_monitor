@@ -6,8 +6,8 @@ pagetitle: "Africa Critical Minerals Policy Monitor"
 <div class="hero split">
   <div>
     <div class="kicker" id="kicker">15 African countries · press and official sources</div>
-    <h1 class="sentence">Minerals policy in <select id="hCountry" class="inl" aria-label="Country"></select> on <select id="hMineral" class="inl" aria-label="Mineral"></select></h1>
-    <p>Who sets the rules for the minerals the energy transition runs on? What the press and official sources report on government action in 15 African mining countries: measures proposed, decided and in effect, summarised in English.</p>
+    <h1 class="sentence">Policy on <select id="hMineral" class="inl" aria-label="Mineral"></select> in <select id="hCountry" class="inl" aria-label="Country"></select></h1>
+    <p>What governments in 15 African mining countries are doing about the minerals the energy transition runs on. The monitor lists the measures that the press and official sources report as proposed, decided or in effect, each summarised in English.</p>
     <form class="searchbox" id="hSearch" role="search">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <input type="search" id="hq" placeholder="Search measures, e.g. “export quota”" aria-label="Search measures">
@@ -30,11 +30,11 @@ pagetitle: "Africa Critical Minerals Policy Monitor"
 <p class="sub">Every measure is one instrument, and instruments fall into six policy areas. The stream widens as measures in each area are reported; the instruments are listed underneath.</p>
 <div class="card" id="levers"></div>
 
-<h2 class="sec">How far have they got?</h2>
+<h2 class="sec">How far have the measures got?</h2>
 <p class="sub">A measure moves from proposal to decision to effect. Each one is counted at the latest stage reported.</p>
 <div class="card" id="stages"></div>
 
-<h2 class="sec">The wider picture</h2>
+<h2 class="sec">Who is involved, to what end, and when?</h2>
 ```
 
 ::: {.panel-tabset}
@@ -43,12 +43,6 @@ pagetitle: "Africa Critical Minerals Policy Monitor"
 
 ```{=html}
 <p class="sub">Whether a government acts by itself, with other African countries, or with partners from outside Africa.</p><div id="bCoop"></div>
-```
-
-## Timeline
-
-```{=html}
-<p class="sub">When each measure first appeared in the press or an official source, month by month.</p><div id="time"></div>
 ```
 
 ## Foreign partners
@@ -63,10 +57,16 @@ pagetitle: "Africa Critical Minerals Policy Monitor"
 <p class="sub">What the measure is meant to achieve, as reported. A measure can have several goals.</p><div id="bGoal"></div>
 ```
 
+## Timeline
+
+```{=html}
+<p class="sub">When each measure first appeared in the press or an official source, month by month.</p><div id="time"></div>
+```
+
 :::
 
 ```{=html}
-<h2 class="sec">Most covered</h2>
+<h2 class="sec">Which measures are reported most?</h2>
 <p class="sub">The measures with the most sources. Select a card to open it.</p>
 <div class="cards" id="top"></div>
 <p style="margin-top:18px"><a class="more" href="measures.html">See all measures →</a></p>

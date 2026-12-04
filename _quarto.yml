@@ -5,6 +5,7 @@ project:
     - "*.qmd"
   resources:
     - data/data.js
+    - data/measures.csv
     - assets/js/monitor.js
 
 website:

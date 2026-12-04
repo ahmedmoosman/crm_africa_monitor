@@ -739,3 +739,10 @@ svg.lvstrip{display:block;max-width:100%;height:auto;margin:10px auto 0}
 .lvsub{margin:12px 0 0;padding:6px 0;border-bottom:1px dashed var(--line);font-size:12px;color:var(--ink2);font-weight:500}
 .lvsub small{font-weight:400}
 .stnote{margin:-4px 0 12px}
+.filters .ctl.extra{display:none}
+.filters.open .ctl.extra{display:inline-flex}
+.filters .textbtn{align-self:center;font-size:14px}
+.cbar{grid-template-columns:minmax(90px,40%) 1fr 74px}
+.cbar em small{font-size:11.5px;opacity:.85}
+@media (max-width:700px){.cbar{grid-template-columns:120px 1fr 70px}}
+.listhead .dl{margin-left:12px;font-size:13.5px}
