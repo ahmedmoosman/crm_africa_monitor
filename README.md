@@ -2,38 +2,41 @@
 
 Government policy measures on critical minerals in 15 African countries, 2023–2026, as reported by the press and official sources.
 
-## Live site
-
-https://ahmedmoosman.github.io/crm_africa_monitor/
-
 ## Folder structure
 
+```mermaid
+flowchart TD
+    A["Project Root"]
+
+    A --> B["_quarto.yml"]
+    A --> C["Pages"]
+    A --> D["assets/"]
+    A --> E["data/"]
+    A --> F["_includes/"]
+    A --> G[".github/workflows/"]
+
+    C --> C1["index.qmd"]
+    C --> C2["industries.qmd"]
+    C --> C3["compare.qmd"]
+    C --> C4["measures.qmd"]
+    C --> C5["methodology.qmd"]
+
+    D --> D1["css/"]
+    D --> D2["js/"]
+    D --> D3["img/"]
+
+    D1 --> D11["styles.css"]
+    D1 --> D12["theme.scss"]
+    D2 --> D21["monitor.js"]
+    D3 --> D31["favicon.svg"]
+
+    E --> E1["data.js"]
+
+    F --> F1["head.html"]
+    F --> F2["after-body.html"]
+
+    G --> G1["publish.yml"]
 ```
-_quarto.yml               Quarto project and site settings
-index.qmd                 Overview page
-industries.qmd            Markets page
-compare.qmd               Compare page
-measures.qmd              Measures page
-methodology.qmd           Methodology page
-assets/css/styles.css     Site styles
-assets/css/theme.scss     Theme variables for the Quarto theme
-assets/js/monitor.js      Page logic and charts
-assets/img/favicon.svg    Site icon
-data/data.js              Measures data used by the pages (generated)
-_includes/head.html       Font links added to the head of every page
-_includes/after-body.html Footer and script tags added to every page
-.github/workflows/publish.yml  Build and deploy workflow
-```
-
-The .qmd pages stay at the top level so page URLs do not change.
-
-## Build locally
-
-Install Quarto 1.10.19, then run `quarto render` in this folder and open `_site/index.html`. Or run `quarto preview` to browse the site with live reload.
-
-## Publishing
-
-Every push to main runs `.github/workflows/publish.yml`, which renders the site and deploys it to GitHub Pages.
 
 ## Data
 
