@@ -481,30 +481,6 @@
       wireCards($("top"));
     }
 
-    if ($("tiles")) {
-      $("tiles").innerHTML = minerals.map(x => {
-        const r = rows.filter(m => m.minerals.includes(x));
-        const info = MIN[x] || { sym: "?", uses: [] };
-        const top = count(r, m => NAMES[m.country]).slice(0, 3);
-        return `<a class="tile" href="${link({ mineral: x, country: c })}">
-          <div class="tile-top"><span class="sym">${info.sym}</span><span class="n"><b>${r.length}</b>measures</span></div>
-          <div class="name">${esc(x)}</div>
-          ${!c && top.length ? `<div class="lbl">Most active</div><div class="topc">${top.map(([k, n]) => `${esc(k)} ${n}`).join(" · ")}</div>` : ""}
-          ${info.uses.length ? `<div class="lbl">Essential for</div><div>${info.uses.map(i => `<span class="tag">${SECTORS[i]}</span>`).join("")}</div>`
-            : '<div class="lbl">Applies to mining as a whole</div>'}</a>`;
-      }).join("");
-    }
-
-    if ($("sectorCards")) {
-      $("sectorCards").innerHTML = SECTORS.map((s, i) => {
-        const n = rows.filter(m => feeds(m, i)).length;
-        const inputs = Object.keys(MIN).filter(x => MIN[x].uses.includes(i));
-        return `<a class="tile" href="${link({ industry: i, country: c })}">
-          <div class="tile-top"><span class="name">${s}</span><span class="n"><b>${n}</b>measures</span></div>
-          <div class="lbl">Depends on</div><div>${inputs.map(x => `<span class="tag"><b>${sym(x)}</b>${esc(x)}</span>`).join("")}</div></a>`;
-      }).join("");
-    }
-
     if ($("matrix")) {
       const cols = Object.keys(MIN).filter(x => MIN[x].uses.length);
       $("matrix").innerHTML = `<table class="mx"><tr><th></th>${cols.map(x => `<th data-tip="${esc(x)}">${sym(x)}</th>`).join("")}<th class="tot">Measures</th></tr>
@@ -662,6 +638,7 @@
           <div class="mkc-num">${fmtShare(total)}<span class="meta">of world ${what}</span></div>
           <div class="mkw">${sq}${"<i></i>".repeat(100 - used)}</div>
           <div class="mkc-lab">${parts.slice(0, 3).map((p, i) => `<span><i class="s${Math.min(i, 2)}"></i>${esc(ALL_NAMES[p.k])} <b>${fmtShare(p.s)}</b></span>`).join("")}${parts.length > 3 ? `<span>+${parts.length - 3} more</span>` : ""}</div>
+          ${MIN[x] && MIN[x].uses.length ? `<div class="mkc-feeds"><span>Feeds</span> ${MIN[x].uses.map(i => esc(SECTORS[i])).join(" · ")}</div>` : ""}
           <div class="mkc-pol"><span>Measures <b>[${ms.length}]</b></span><span>Export controls <b>[${controls}]</b></span></div></a>`;
       }).join("")}</div>`;
       document.querySelectorAll("#mkMode button").forEach((b, i) => { b.classList.toggle("on", i === mode); b.setAttribute("aria-pressed", i === mode); });

@@ -665,3 +665,5 @@ a.cg-head:hover{text-decoration:underline;text-underline-offset:3px}
 .mkc{min-width:0}
 .mkc-top b{min-width:0;overflow-wrap:anywhere}
 @media (max-width:700px){.mkc-top{gap:8px}.mkc-top .sym{transform:scale(.82);transform-origin:left center;margin-right:-8px}.mkc-top b{font-size:13.5px}}
+.mkc-feeds{font-size:12.5px;line-height:1.4;color:var(--ink)}
+.mkc-feeds span{color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;font-size:10.5px;margin-right:4px}

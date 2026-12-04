@@ -15,7 +15,7 @@ pagetitle: "Markets · Africa Critical Minerals Policy Monitor"
 ## Market power
 
 ```{=html}
-<p class="sub">Each card has 100 squares for the world total. The coloured squares are the share in the monitored countries, largest holder darkest. Underneath: how many measures target the mineral, and how many of them control exports.</p>
+<p class="sub">Each card has 100 squares for the world total. The coloured squares are the share in the monitored countries, largest holder darkest. Underneath: how many measures target the mineral, and how many of them control exports, and the industries the mineral feeds.</p>
 <div class="seg" id="mkMode"><button class="on">Mine production</button><button>Reserves</button></div>
 <div id="market"></div>
 <p class="meta" style="margin-top:14px">Production and reserves: U.S. Geological Survey, Mineral Commodity Summaries 2026 (2025 estimates). Only countries the USGS lists separately are shown, so small producers are missing. Platinum group metals use platinum output. Uranium is not in the USGS summaries. Measure counts are from this monitor.</p>
@@ -37,21 +37,11 @@ pagetitle: "Markets · Africa Critical Minerals Policy Monitor"
 <p class="meta">Bands follow Chen (2026), who studies 112 mineral export restrictions and finds price gains only for suppliers above roughly 10% of the world market. Shares here are of mine production (USGS Mineral Commodity Summaries 2026), not of exports, so the rating is approximate.</p>
 ```
 
-## By mineral
-
-```{=html}
-<p class="sub">Each tile shows a mineral's measure count, the most active countries and the industries it feeds.</p>
-<div class="toolbar" data-country-select style="margin-bottom:16px"></div>
-<div class="tiles" id="tiles"></div>
-```
-
 ## By industry
 
 ```{=html}
-<p class="sub">Each card lists the minerals an industry depends on and the number of measures touching any of them.</p>
-<div class="tiles wide" id="sectorCards"></div>
-<h2 class="sec" style="font-size:19px;margin-top:32px">Which mineral feeds which industry</h2>
-<p class="sub">A filled square means the mineral is a main input to that industry.</p>
+<p class="sub">Which mineral feeds which industry. A filled square means the mineral is a main input to that industry; the last column counts the measures touching any of those minerals.</p>
+<div class="toolbar" data-country-select style="margin-bottom:16px"></div>
 <div class="scroll" id="matrix"></div>
 ```
 
