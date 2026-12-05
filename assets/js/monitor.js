@@ -283,7 +283,7 @@
         return fit(`${b.a} · ${pct(totals[b.i], total)}%`) || fit(b.a) || fit(`${pct(totals[b.i], total)}%`); }).join("");
       const j26 = slots.indexOf("2026-Q1"), cov = !oneYear && j26 > 0;
       $("levers").innerHTML = !total ? '<p class="meta">No measures in this selection.</p>' : `
-        <p class="cooplead"><b>${esc(lead)}</b> is the lever pulled most: ${pct(totals[li], total)}% of measures [${totals[li]} of ${total}].</p>
+        <p class="cooplead"><b>${esc(lead)}</b> is the lever pulled most: ${pct(totals[li], total)}% of measures.</p>
         <svg class="areas" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Running total of measures over time, by policy area">
           <defs><linearGradient id="afade" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".1" stop-color="#fff" stop-opacity="1"/></linearGradient>
             <mask id="amask"><rect x="0" y="0" width="${W}" height="${H}" fill="url(#afade)"/></mask></defs>
@@ -321,7 +321,7 @@
       // one bar split by stage, in the same teal shades as the ticks below, then a key per stage
       const done = n("In effect"), order = [...steps].reverse(), out = rows.length - steps.reduce((t, s) => t + n(s.name), 0);
       const done1 = rows.filter(m => m.status === "In effect" && m.articles.length === 1).length;          // in effect first, as in the ticks
-      $("stages").innerHTML = `<p class="cooplead"><b>${pct(done, rows.length)}%</b> of measures are in effect [${done} of ${rows.length}]. ${pct(n("Decided") + n("Proposed"), rows.length)}% are decided or proposed but not yet applied [${n("Decided") + n("Proposed")}]${out ? `, and ${out} ${out > 1 ? "are" : "is"} reversed, lapsed or unclear` : ""}.</p>
+      $("stages").innerHTML = `<p class="cooplead"><b>${pct(done, rows.length)}%</b> of measures are in effect. ${pct(n("Decided") + n("Proposed"), rows.length)}% are decided or proposed but not yet applied${out ? `, and ${out} ${out > 1 ? "are" : "is"} reversed, lapsed or unclear` : ""}.</p>
         <p class="meta stnote">Stage is the latest one a source reported, not checked against an official gazette. ${pct(done1, done)}% of the measures in effect rest on a single source [${done1} of ${done}].</p>
         <div class="coopbar">${order.map(s => `<a class="cs st${s.step}" style="flex:${n(s.name)} 1 0" href="${link({ stage: s.name, country: c })}"
           data-tip="${esc(s.name)}: ${pct(n(s.name), rows.length)}% [${plural(n(s.name), "measure")}]">${n(s.name) / rows.length > .07 ? pct(n(s.name), rows.length) + "%" : ""}</a>`).join("")}</div>
@@ -405,7 +405,7 @@
       const near = rated.filter(m => sh(m) >= 9 && sh(m) < 10), nearWho = [...new Set(near.map(m => `${NAMES[m.country]}'s ${String(m.weight.mineral).toLowerCase()} at ${sh(m)}%`))];
       const nearNote = !near.length ? "" : ` The line is a round number: ${plural(near.length, "more control")} ${near.length > 1 ? "sit" : "sits"} just under it (${esc(nearWho.join(" and "))}). Counting ${near.length > 1 ? "them" : "it"}, the share would be ${pct(n[0] + n[1] + near.length, t)}%.`;
       $("leverage").innerHTML = !t ? `<p class="cooplead">${lead}</p>` : `<div class="scpanel lvpanel">
-        <p class="schead"><b>${pct(n[0] + n[1], t)}%</b> of export controls come from a country that mines 10% or more of the world's supply of the mineral it restricts <span class="lvn">[${n[0] + n[1]} of ${t}]</span>.</p>
+        <p class="schead"><b>${pct(n[0] + n[1], t)}%</b> of export controls come from a country that mines 10% or more of the world's supply of the mineral it restricts.</p>
         <p class="scsub">Each square is one export control, placed at the country's share of world mine production. The dashed line marks 10% of world production, where the monitor's Large supplier band begins.${nearNote}</p>
         <svg class="lvstrip" width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}" role="img" aria-label="Export controls by the country's share of world mine production">
           ${zones.map(([a, b2, i, name]) => `<rect class="lvzone z${i}" x="${X(a).toFixed(1)}" y="${T - 26}" width="${(X(b2) - X(a)).toFixed(1)}" height="${base - T + 26}"/>
@@ -446,7 +446,7 @@
         <rect class="fnode" x="${LX}" y="${l.y.toFixed(1)}" width="${BW}" height="${Math.max(l.h, 1.5).toFixed(1)}" rx="3"/>
         <text class="flab" x="${LX - 12}" y="${(l.y + l.h / 2 + 5).toFixed(1)}" text-anchor="end" data-go="${link({ q: l.key, country: c })}"><tspan class="atb">${esc(l.key)}</tspan> · ${pct(tally[l.key], np)}% [${tally[l.key]}]</text></g>`).join("");
       $("bPartner").innerHTML = !P.length ? '<p class="meta">No foreign partner is named in this selection.</p>' : `
-        <p class="cooplead">${P[1] && tally[P[1]] === tally[P[0]] ? `<b>${esc(P[0])}</b> and <b>${esc(P[1])}</b> are named most often: each in ${pct(tally[P[0]], np)}% of the ${plural(np, "measure")} that name a foreign partner [${tally[P[0]]}].` : `<b>${esc(P[0])}</b> is named most often: in ${pct(tally[P[0]], np)}% of the ${plural(np, "measure")} that name a foreign partner [${tally[P[0]]}].`}</p>
+        <p class="cooplead">${P[1] && tally[P[1]] === tally[P[0]] ? `<b>${esc(P[0])}</b> and <b>${esc(P[1])}</b> are named most often: each in ${pct(tally[P[0]], np)}% of the ${plural(np, "measure")} that name a foreign partner.` : `<b>${esc(P[0])}</b> is named most often: in ${pct(tally[P[0]], np)}% of the ${plural(np, "measure")} that name a foreign partner.`}</p>
         <div class="scroll"><svg class="flow" viewBox="0 0 ${W} ${H}" role="img" aria-label="Foreign partners and ${c ? "the policy areas" : "the countries"} they are named in">
           <text class="fhead" x="${LX + BW}" y="16" text-anchor="end">Foreign partner</text><text class="fhead" x="${RX}" y="16">${c ? "Policy area" : "Country"}</text>
           ${ribbons}
@@ -464,7 +464,7 @@
       const rmax = K.length ? Math.sqrt(g[K[0]]) * s : 0, base = 2 * rmax + 20, H = base + 78; let x = (W - need(s)) / 2;
       const two = t => { const w = t.split(" "); if (w.length < 2) return [t]; let best = 1, d = 1e9; for (let i = 1; i < w.length; i++) { const dd = Math.abs(w.slice(0, i).join(" ").length - w.slice(i).join(" ").length); if (dd < d) { d = dd; best = i; } } return [w.slice(0, best).join(" "), w.slice(best).join(" ")]; };
       $("bGoal").innerHTML = !K.length ? '<p class="meta">No goals are reported in this selection.</p>' : `
-        <p class="cooplead"><b>${esc(K[0])}</b> is the most common goal: ${pct(g[K[0]], rows.length)}% [${g[K[0]]} of ${plural(rows.length, "measure")}].</p>
+        <p class="cooplead"><b>${esc(K[0])}</b> is the most common goal: ${pct(g[K[0]], rows.length)}% of measures.</p>
         <div class="scroll"><svg class="goals" viewBox="0 0 ${W} ${H}" role="img" aria-label="Policy goals by number of measures">
           <line class="gshelf" x1="20" x2="${W - 20}" y1="${base}" y2="${base}"/>
           ${K.map(key => { const r = Math.sqrt(g[key]) * s, ri = Math.sqrt(e[key] || 0) * s, w = Math.max(2 * r, SLOT), cx = x + w / 2; x += w + GAP;
