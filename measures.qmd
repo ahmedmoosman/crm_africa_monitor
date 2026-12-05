@@ -23,7 +23,7 @@ pagetitle: "Measures · Africa Critical Minerals Policy Monitor"
   <button type="button" class="textbtn" id="moreF" aria-expanded="false">More filters</button>
 </div>
 <div class="listhead">
-  <div><b id="count"></b> measures <span id="active"></span> <a class="textbtn dl" href="data/measures.csv" download>Download all as CSV</a></div>
+  <div><b id="count"></b> measures <span id="active"></span></div>
   <label class="ctl"><span>Sort</span><select id="fSort"><option value="articles">Most covered</option><option value="new">Newest first</option></select></label>
 </div>
 <div class="cards" id="list"></div>

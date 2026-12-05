@@ -115,7 +115,7 @@ The bodies read are:
 
 **Market data.** World production and reserves come from the U.S. Geological Survey's Mineral Commodity Summaries 2026. The industries each mineral feeds are background reference on typical end uses.
 
-**Download and corrections.** The full list is available as a spreadsheet: [measures.csv](data/measures.csv). If a measure is wrong, missing or out of date, please [report it](https://github.com/ahmedmoosman/crm_africa_monitor/issues).
+**Data and corrections.** The full list is not offered as a download. It is available as a spreadsheet on request from the [curator](https://ahmedmoosman.github.io), for research and with the intended use stated. If a measure is wrong, missing or out of date, please [report it](https://github.com/ahmedmoosman/crm_africa_monitor/issues).
 
 **How to cite.** Osman, A. M. (2026). *Africa Critical Minerals Policy Monitor*. <span id="vCite"></span>
 :::
