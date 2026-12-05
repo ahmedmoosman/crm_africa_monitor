@@ -631,6 +631,16 @@
         cols.forEach(({ r }) => count(r, f).forEach(([k, v]) => { score[k] = (score[k] || 0) + v / r.length; }));
         const names = Object.keys(score).sort((x, y) => score[y] - score[x]).slice(0, n);
         return r => share(names.map(k => [k, r.filter(m => [].concat(f(m) || []).includes(k)).length]), r.length); };
+      // world supply: the minerals in which any of these countries is a listed producer, the same ones in every column
+      const U = DATA.usgs, prod = (x, k) => (U[x] && U[x].world && U[x].c[k] && U[x].c[k][0] ? U[x].c[k][0] / U[x].world * 100 : 0);
+      const supplyNames = Object.keys(U).filter(x => !mineral || x === mineral).map(x => [x, Math.max(...cols.map(({ k }) => prod(x, k)))]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]).slice(0, 4).map(x => x[0]);
+      const supply = k => supplyNames.map(x => { const v = prod(x, k); return `<div class="cbar" data-tip="${esc(NAMES[k])} mines ${v ? fmtShare(v) : "too little to be listed, or none,"} of the world's ${esc(x.toLowerCase())}">
+        <span>${esc(x)}</span><i><b style="width:${Math.min(100, v)}%"></b></i><em>${v ? fmtShare(v) : "–"}</em></div>`; }).join("") || '<p class="meta">Not a listed producer of these minerals.</p>';
+      const yearOf = m => m.first_reported.slice(0, 4);
+      const stageRows = r => { const out = r.filter(m => !STEP[m.status]).length;
+        return share([...STAGES.filter(s => STEP[s]).map(s => [s, r.filter(m => m.status === s).length]), ["Reversed, lapsed or unclear", out]], r.length); };
+      const controls = r => { const w = r.filter(m => m.weight); return !w.length ? '<p class="meta">No export controls.</p>' :
+        `<div class="csub"><b>${w.length}</b> export control${w.length > 1 ? "s" : ""}</div>` + share(WEIGHTS.map(b => [b, w.filter(m => m.weight.band === b).length]), w.length); };
       const period = state.year || (YEARS.length > 1 ? YEARS[0] + "–" + YEARS[YEARS.length - 1] : YEARS[0]);
       const row = (title, note, f) => `<div class="crow" ${tpl}><div class="chead"><b>${title}</b>${note ? `<span class="meta">${note}</span>` : ""}</div>
         ${cols.map(({ k, r }) => `<div class="ccell"><div class="ccn">${esc(NAMES[k])}</div>${r.length || title === "Measures" ? f(r, k) : '<p class="meta">No measures.</p>'}</div>`).join("")}${spare ? "<div></div>" : ""}</div>`;
@@ -639,15 +649,18 @@
           ${cols.map(({ k }) => `<div class="ccell"><b>${esc(NAMES[k])}</b></div>`).join("")}
           ${spare ? '<button type="button" class="addbtn caddcell">+ Add a country</button>' : ""}</div>` +
         row("Measures", "", r => `<span class="cnum">${r.length}</span><span class="meta"> from ${plural(sourcesOf(r), "source")}</span>`) +
-        row("Stage", "How far measures have got", fixed(STAGES.filter(s => STEP[s]), m => m.status)) +
+        row("Evidence", "How well the measures are sourced", r => share([["One source only", r.filter(m => m.articles.length === 1).length], ["With an official source", r.filter(m => m.official).length]], r.length)) +
+        (state.year || YEARS.length < 2 ? "" : row("First reported", "The year each measure appeared", fixed(YEARS, yearOf))) +
+        row("Stage", "How far measures have got", stageRows) +
         row("Policy area", "The lever being pulled", fixed(AREAS, m => m.area)) +
         row("Value chain", "The stage the measure acts on", fixed(CHAINS, m => m.chain)) +
         row("Instrument", "Top 5 across these countries", common(m => m.instrument, 5)) +
+        row("Export controls", "By the country's weight in world supply", controls) +
+        row("World supply", "Share of world mine production, 2025", (r, k) => supply(k)) +
         row("Cooperation", "Alone or with partners", fixed(COOP, m => m.cooperation)) +
         row("Mineral", "Top 4 across these countries", common(m => m.minerals, 4)) +
         row("Policy goal", "Top 4 across these countries", common(m => m.goals || [], 4)) +
         row("Foreign partner", "Top 4 named across these countries", common(partnersOf, 4)) +
-        row("Official source", "Backed by a government publication", r => share([["With an official source", r.filter(m => m.official).length]], r.length)) +
         row("Most covered", "By number of sources", (r, k) => [...r].sort((a, b) => b.articles.length - a.articles.length).slice(0, 3)
           .map(m => `<div class="cm"><a href="${link({ country: k, q: m.title })}">${esc(m.title)}</a><div class="meta">${esc(m.status)} · ${plural(m.articles.length, "source")}</div></div>`).join(""));
 
