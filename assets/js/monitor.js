@@ -21,9 +21,10 @@
   const STAGES = V.stages.map(s => s.name);
   const STEP = Object.fromEntries(V.stages.map(s => [s.name, s.step]));
   const COOP = (V.cooperation || []).map(c => c.name);
+  const CHAINS = (V.chains || []).map(c => c.name);
   const WEIGHTS = (V.weights || []).map(w => w.name);
   const DESC = {};
-  [...V.areas, ...V.instruments, ...V.stages, ...(V.cooperation || []), ...(V.weights || [])].forEach(x => { DESC[x.name] = x.desc; });
+  [...V.areas, ...V.instruments, ...V.stages, ...(V.cooperation || []), ...(V.chains || []), ...(V.weights || [])].forEach(x => { DESC[x.name] = x.desc; });
 
   /* ---------- helpers ---------- */
   const $ = id => document.getElementById(id);
@@ -82,6 +83,7 @@
     instrument: qs.get("instrument") || "",
     stage: qs.get("stage") || "",
     cooperation: qs.get("cooperation") || "",
+    chain: qs.get("chain") || "",
     weight: qs.get("weight") || "",
     source: qs.get("source") || "",
     q: qs.get("q") || "",
@@ -124,7 +126,7 @@
 
   function card(m) {
     const w = m.weight;
-    const facts = [["Level", m.level], ["Bodies", m.bodies], ["Cooperation", m.cooperation], ["Market weight", weightText(w)], ["Foreign partner", partnersOf(m).join(", ")], ["Value as reported", m.value], ["Goals", (m.goals || []).join(", ")]]
+    const facts = [["Level", m.level], ["Bodies", m.bodies], ["Cooperation", m.cooperation], ["Value chain", CHAINS.includes(m.chain) ? m.chain : ""], ["Market weight", weightText(w)], ["Foreign partner", partnersOf(m).join(", ")], ["Value as reported", m.value], ["Goals", (m.goals || []).join(", ")]]
       .filter(f => f[1]).map(f => `<div><dt>${f[0]}</dt><dd>${esc(f[1])}</dd></div>`).join("");
     const srcs = m.articles.map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>
         <span class="meta">${a.kind === "official" ? '<b class="offtag">Official</b> ' : ""}${esc(a.outlet)} · ${fmtDate(a.date)}</span>
@@ -537,7 +539,7 @@
 
   /* ---------- measures page ---------- */
   function measuresPage() {
-    const FILTERS = [["fYear", "year"], ["fCountry", "country"], ["fMineral", "mineral"], ["fArea", "area"], ["fInstrument", "instrument"], ["fStage", "stage"], ["fCoop", "cooperation"], ["fWeight", "weight"], ["fSource", "source"]];
+    const FILTERS = [["fYear", "year"], ["fCountry", "country"], ["fMineral", "mineral"], ["fArea", "area"], ["fInstrument", "instrument"], ["fStage", "stage"], ["fCoop", "cooperation"], ["fChain", "chain"], ["fWeight", "weight"], ["fSource", "source"]];
     const fill = (id, label, names, values) => {
       $(id).innerHTML = `<option value="">${label}</option>` + names.map((x, i) => `<option value="${esc(values ? values[i] : x)}">${esc(x)}</option>`).join("");
     };
@@ -548,6 +550,7 @@
     fill("fArea", "All", AREAS);
     fill("fStage", "All", STAGES.filter(s => M.some(m => m.status === s)));
     if ($("fCoop")) fill("fCoop", "All", COOP);
+    if ($("fChain")) fill("fChain", "All", CHAINS);
     if ($("fWeight")) fill("fWeight", "All", WEIGHTS);
     const fillInstruments = () => fill("fInstrument", "All", V.instruments.filter(i => !state.area || i.area === state.area).map(i => i.name));
     fillInstruments();
@@ -557,7 +560,7 @@
       const all = M.filter(m => inYear(m) &&
         (!state.country || m.country === state.country) && (!state.mineral || m.minerals.includes(state.mineral)) &&
         (state.sector < 0 || feeds(m, state.sector)) && (!state.area || m.area === state.area) &&
-        (!state.instrument || m.instrument === state.instrument) && (!state.stage || m.status === state.stage) && (!state.cooperation || m.cooperation === state.cooperation) &&
+        (!state.instrument || m.instrument === state.instrument) && (!state.stage || m.status === state.stage) && (!state.cooperation || m.cooperation === state.cooperation) && (!state.chain || m.chain === state.chain) &&
         (!state.weight || (m.weight && m.weight.band === state.weight)) &&
         (!state.source || (state.source === "official") === !!m.official) &&
         (!q || [m.title, m.summary, m.bodies, partnersOf(m).join(" "), (m.goals || []).join(" ")].join(" ").toLowerCase().includes(q)));
@@ -568,7 +571,7 @@
       $("count").textContent = filtered ? `${all.length} of ${M.length}` : String(M.length);
       $("active").innerHTML = filtered ? '<button id="reset" class="textbtn">Clear all filters</button>' : "";
       if (filtered) $("reset").onclick = () => {
-        Object.assign(state, { year: "", country: "", mineral: "", sector: -1, area: "", instrument: "", stage: "", cooperation: "", weight: "", source: "", q: "", shown: 30 });
+        Object.assign(state, { year: "", country: "", mineral: "", sector: -1, area: "", instrument: "", stage: "", cooperation: "", chain: "", weight: "", source: "", q: "", shown: 30 });
         remember(""); store("acm-year", ""); fillInstruments(); sync(); draw();
       };
       $("list").innerHTML = all.slice(0, state.shown).map(card).join("") || '<p class="meta">No measures match these filters.</p>';
@@ -577,7 +580,7 @@
       $("more").textContent = `Show more (${all.length - state.shown} left)`;
 
       // keep the address shareable
-      const url = link({ year: state.year, country: state.country, mineral: state.mineral, industry: state.sector, area: state.area, instrument: state.instrument, stage: state.stage, cooperation: state.cooperation, weight: state.weight, source: state.source, q: state.q });
+      const url = link({ year: state.year, country: state.country, mineral: state.mineral, industry: state.sector, area: state.area, instrument: state.instrument, stage: state.stage, cooperation: state.cooperation, chain: state.chain, weight: state.weight, source: state.source, q: state.q });
       history.replaceState(null, "", url.replace("measures.html", location.pathname));
     };
     const sync = () => {
@@ -638,6 +641,7 @@
         row("Measures", "", r => `<span class="cnum">${r.length}</span><span class="meta"> from ${plural(sourcesOf(r), "source")}</span>`) +
         row("Stage", "How far measures have got", fixed(STAGES.filter(s => STEP[s]), m => m.status)) +
         row("Policy area", "The lever being pulled", fixed(AREAS, m => m.area)) +
+        row("Value chain", "The stage the measure acts on", fixed(CHAINS, m => m.chain)) +
         row("Instrument", "Top 5 across these countries", common(m => m.instrument, 5)) +
         row("Cooperation", "Alone or with partners", fixed(COOP, m => m.cooperation)) +
         row("Mineral", "Top 4 across these countries", common(m => m.minerals, 4)) +
@@ -794,6 +798,8 @@
       $("vSourceMix").textContent = `Of the ${M.length} measures, ${n("Press only")} rest on press reports alone, ${n("Official source only")} on an official publication alone, and ${n("Press and official source")} on both.`; }
     if ($("vStages")) $("vStages").innerHTML = `<table class="vt"><tr><th>Stage</th><th>Meaning</th><th class="num">Measures</th></tr>
       ${V.stages.map(st => `<tr class="first"><td>${stageMark(st.name)}</td><td>${esc(st.desc)}</td><td class="num">${M.filter(m => m.status === st.name).length}</td></tr>`).join("")}</table>`;
+    if ($("vChain")) $("vChain").innerHTML = `<table class="vt"><tr><th>Value chain</th><th>Meaning</th><th class="num">Measures</th></tr>
+      ${(V.chains || []).map(c => `<tr class="first"><td><a href="${link({ chain: c.name })}">${esc(c.name)}</a></td><td>${esc(c.desc)}</td><td class="num">${M.filter(m => m.chain === c.name).length}</td></tr>`).join("")}</table>`;
     if ($("vCoop")) $("vCoop").innerHTML = `<table class="vt"><tr><th>Cooperation</th><th>Meaning</th><th class="num">Measures</th></tr>
       ${(V.cooperation || []).map(c => `<tr class="first"><td>${esc(c.name)}</td><td>${esc(c.desc)}</td><td class="num">${M.filter(m => m.cooperation === c.name).length}</td></tr>`).join("")}</table>`;
     if ($("vWeight")) $("vWeight").innerHTML = `<table class="vt"><tr><th>Market weight</th><th>Meaning</th><th class="num">Export controls</th></tr>

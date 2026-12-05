@@ -68,6 +68,13 @@ pagetitle: "Methodology · Africa Critical Minerals Policy Monitor"
 <div class="scroll" id="vCoop"></div>
 ```
 
+## Value chain
+
+```{=html}
+<p>Each measure is placed at the stage of the mineral value chain it acts on or is meant to build, from the mine to the factory. The stage is the one the measure targets, not the one the affected companies sit in: a ban on exporting raw lithium ore that is meant to bring processing home counts as Midstream. A measure that targets no single stage, such as a mining code, is filed under Whole chain. An AI model read each title and summary to assign the stage; it is a judgement, and measures with a thin summary default to Whole chain.</p>
+<div class="scroll" id="vChain"></div>
+```
+
 ## Market weight
 
 ```{=html}
