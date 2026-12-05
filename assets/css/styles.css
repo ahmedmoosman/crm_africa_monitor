@@ -748,3 +748,4 @@ svg.lvstrip{display:block;max-width:100%;height:auto;margin:10px auto 0}
 .listhead .dl{margin-left:12px;font-size:13.5px}
 .csub{font-size:13.5px;color:var(--ink2);margin:0 0 4px}
 .csub b{color:var(--ink);font-size:17px}
+.csub.csplit{margin:12px 0 4px;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px}
