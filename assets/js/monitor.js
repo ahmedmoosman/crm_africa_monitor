@@ -641,7 +641,6 @@
         return share([...STAGES.filter(s => STEP[s]).map(s => [s, r.filter(m => m.status === s).length]), ["Reversed, lapsed or unclear", out]], r.length); };
       const controls = r => { const w = r.filter(m => m.weight); return !w.length ? '<p class="meta">No export controls.</p>' :
         `<div class="csub"><b>${w.length}</b> export control${w.length > 1 ? "s" : ""}</div>` + share(WEIGHTS.map(b => [b, w.filter(m => m.weight.band === b).length]), w.length); };
-      const coopBars = fixed(COOP, m => m.cooperation), partnerBars = common(partnersOf, 4);
       const period = state.year || (YEARS.length > 1 ? YEARS[0] + "–" + YEARS[YEARS.length - 1] : YEARS[0]);
       const row = (title, note, f) => `<div class="crow" ${tpl}><div class="chead"><b>${title}</b>${note ? `<span class="meta">${note}</span>` : ""}</div>
         ${cols.map(({ k, r }) => `<div class="ccell"><div class="ccn">${esc(NAMES[k])}</div>${r.length || title === "Measures" ? f(r, k) : '<p class="meta">No measures.</p>'}</div>`).join("")}${spare ? "<div></div>" : ""}</div>`;
@@ -659,7 +658,7 @@
         row("World supply", "Share of world mine production, 2025", (r, k) => supply(k)) +
         row("Mineral", "Top 4 across these countries", common(m => m.minerals, 4)) +
         row("Policy goal", "Top 4 across these countries", common(m => m.goals || [], 4)) +
-        row("Partners", "Alone or with others, and the foreign partners named most", r => coopBars(r) + '<div class="csub csplit">Foreign partners named</div>' + partnerBars(r)) +
+        row("Main partners", "Foreign partners named most, governments and companies", common(partnersOf, 4)) +
         row("Most covered", "By number of sources", (r, k) => [...r].sort((a, b) => b.articles.length - a.articles.length).slice(0, 3)
           .map(m => `<div class="cm"><a href="${link({ country: k, q: m.title })}">${esc(m.title)}</a><div class="meta">${esc(m.status)} · ${plural(m.articles.length, "source")}</div></div>`).join(""));
 
