@@ -658,7 +658,7 @@
         row("World supply", "Share of world mine production, 2025", (r, k) => supply(k)) +
         row("Mineral", "Top 4 across these countries", common(m => m.minerals, 4)) +
         row("Policy goal", "Top 4 across these countries", common(m => m.goals || [], 4)) +
-        row("Main partners", "Foreign partners named most, governments and companies", common(partnersOf, 4)) +
+        row("Main partners", "Countries named most often", common(partnersOf, 4)) +
         row("Most covered", "By number of sources", (r, k) => [...r].sort((a, b) => b.articles.length - a.articles.length).slice(0, 3)
           .map(m => `<div class="cm"><a href="${link({ country: k, q: m.title })}">${esc(m.title)}</a><div class="meta">${esc(m.status)} · ${plural(m.articles.length, "source")}</div></div>`).join(""));
 
