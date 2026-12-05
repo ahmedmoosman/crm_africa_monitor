@@ -623,6 +623,11 @@
       const cols = picked.map(k => ({ k, r: ofCountry(k).filter(m => inYear(m) && (!mineral || m.minerals.includes(mineral))) }));
       const spare = cols.length < 3;                              // room for one more country
       const tpl = `style="grid-template-columns:160px repeat(${cols.length + (spare ? 1 : 0)},1fr)"`;
+      // "top N" rows: the same names in the same order in every column, ranked by their combined share in the countries shown
+      const common = (f, n) => { const score = {};
+        cols.forEach(({ r }) => count(r, f).forEach(([k, v]) => { score[k] = (score[k] || 0) + v / r.length; }));
+        const names = Object.keys(score).sort((x, y) => score[y] - score[x]).slice(0, n);
+        return r => share(names.map(k => [k, r.filter(m => [].concat(f(m) || []).includes(k)).length]), r.length); };
       const period = state.year || (YEARS.length > 1 ? YEARS[0] + "–" + YEARS[YEARS.length - 1] : YEARS[0]);
       const row = (title, note, f) => `<div class="crow" ${tpl}><div class="chead"><b>${title}</b>${note ? `<span class="meta">${note}</span>` : ""}</div>
         ${cols.map(({ k, r }) => `<div class="ccell"><div class="ccn">${esc(NAMES[k])}</div>${r.length || title === "Measures" ? f(r, k) : '<p class="meta">No measures.</p>'}</div>`).join("")}${spare ? "<div></div>" : ""}</div>`;
@@ -633,11 +638,11 @@
         row("Measures", "", r => `<span class="cnum">${r.length}</span><span class="meta"> from ${plural(sourcesOf(r), "source")}</span>`) +
         row("Stage", "How far measures have got", fixed(STAGES.filter(s => STEP[s]), m => m.status)) +
         row("Policy area", "The lever being pulled", fixed(AREAS, m => m.area)) +
-        row("Instrument", "Top 5", r => share(count(r, m => m.instrument).slice(0, 5), r.length)) +
+        row("Instrument", "Top 5 across these countries", common(m => m.instrument, 5)) +
         row("Cooperation", "Alone or with partners", fixed(COOP, m => m.cooperation)) +
-        row("Mineral", "Top 4", r => share(count(r, m => m.minerals).slice(0, 4), r.length)) +
-        row("Policy goal", "Top 4", r => share(count(r, m => m.goals || []).slice(0, 4), r.length)) +
-        row("Foreign partner", "Top 4 named", r => share(count(r, partnersOf).slice(0, 4), r.length)) +
+        row("Mineral", "Top 4 across these countries", common(m => m.minerals, 4)) +
+        row("Policy goal", "Top 4 across these countries", common(m => m.goals || [], 4)) +
+        row("Foreign partner", "Top 4 named across these countries", common(partnersOf, 4)) +
         row("Official source", "Backed by a government publication", r => share([["With an official source", r.filter(m => m.official).length]], r.length)) +
         row("Most covered", "By number of sources", (r, k) => [...r].sort((a, b) => b.articles.length - a.articles.length).slice(0, 3)
           .map(m => `<div class="cm"><a href="${link({ country: k, q: m.title })}">${esc(m.title)}</a><div class="meta">${esc(m.status)} · ${plural(m.articles.length, "source")}</div></div>`).join(""));
