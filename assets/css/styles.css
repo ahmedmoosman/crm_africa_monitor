@@ -749,3 +749,9 @@ svg.lvstrip{display:block;max-width:100%;height:auto;margin:10px auto 0}
 .csub{font-size:13.5px;color:var(--ink2);margin:0 0 4px}
 .csub b{color:var(--ink);font-size:17px}
 .csub.csplit{margin:12px 0 4px;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px}
+
+/* link to one measure */
+.m{scroll-margin-top:84px}
+.m-link{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink2)}
+.m-link span{letter-spacing:.04em}
+.cards .gone{grid-column:1/-1;margin:0}

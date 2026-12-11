@@ -124,7 +124,7 @@ The bodies read are:
 
 **Data and corrections.** The full list is not offered as a download. It is available as a spreadsheet on request from the [curator](https://ahmedmoosman.github.io), for research and with the intended use stated. If a measure is wrong, missing or out of date, please [report it](https://github.com/ahmedmoosman/crm_africa_monitor/issues).
 
-**How to cite.** Osman, A. M. (2026). *Africa Critical Minerals Policy Monitor*. <span id="vCite"></span>
+**How to cite.** Osman, A. M. (2026). *Africa Critical Minerals Policy Monitor*. <span id="vCite"></span> To cite one measure, open it on the Measures page and use "Copy link to this measure": each measure has its own address and keeps its number between updates.
 :::
 
 :::

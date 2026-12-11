@@ -131,19 +131,35 @@
     const srcs = m.articles.map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>
         <span class="meta">${a.kind === "official" ? '<b class="offtag">Official</b> ' : ""}${esc(a.outlet)} · ${fmtDate(a.date)}</span>
         ${a.quote ? `<blockquote>${esc(a.quote)}</blockquote>` : ""}</li>`).join("");
-    return `<article class="m" tabindex="0" role="button" aria-expanded="false">
+    return `<article class="m" id="${m.id}" tabindex="0" role="button" aria-expanded="false">
       <div class="m-top"><span class="m-ctry">${esc(NAMES[m.country])}</span><span class="m-area">${esc(m.area)} · ${esc(m.instrument)}</span>
         ${m.official ? '<span class="official" data-tip="At least one source is a government or state-company publication">✓ Official source</span>' : ""}</div>
       <h3>${esc(m.title)}</h3>
       <div class="m-tags">${stageMark(m.status)}${w && (w.band === "Dominant supplier" || w.band === "Large supplier") ? `<span class="tag weight" data-tip="${esc(`${w.share}% of world ${w.mineral.toLowerCase()} mined. ${DESC[w.band] || ""}`)}">${esc(w.band)}</span>` : ""}${m.minerals.map(x => `<span class="tag"><b>${sym(x)}</b>${esc(x)}</span>`).join("")}</div>
       <div class="m-foot">${plural(m.articles.length, "source")} · first reported ${fmtDate(m.first_reported)}</div>
-      <div class="detail"><p>${esc(m.summary)}</p><dl class="facts">${facts}</dl><h4>Sources</h4><ul class="srcs">${srcs}</ul></div>
+      <div class="detail"><p>${esc(m.summary)}</p><dl class="facts">${facts}</dl><h4>Sources</h4><ul class="srcs">${srcs}</ul>
+        <p class="m-link"><span>Measure ${m.id}</span><button type="button" class="textbtn copylink">Copy link to this measure</button></p></div>
     </article>`;
   }
 
-  function wireCards(root) {
+  // every measure has its own address, measures.html#M152; the number stays the same between updates
+  const measureUrl = id => { const u = new URL("measures.html", location.href); u.search = ""; u.hash = id; return u.href; };
+  function copyText(text) {
+    const old = () => new Promise((ok, fail) => {
+      const t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select();
+      let done = false; try { done = document.execCommand("copy"); } catch (e) { done = false; }
+      t.remove(); done ? ok() : fail();
+    });
+    return navigator.clipboard && window.isSecureContext ? navigator.clipboard.writeText(text).catch(old) : old();
+  }
+  function wireCards(root, onToggle) {
     root.querySelectorAll(".m").forEach(c => {
-      const toggle = () => c.setAttribute("aria-expanded", String(c.classList.toggle("open")));
+      const toggle = () => { const open = c.classList.toggle("open"); c.setAttribute("aria-expanded", String(open)); if (onToggle) onToggle(c.id, open); };
+      const b = c.querySelector(".copylink");
+      if (b) b.onclick = e => { e.stopPropagation();
+        copyText(measureUrl(c.id)).then(() => { b.textContent = "Link copied"; setTimeout(() => { b.textContent = "Copy link to this measure"; }, 2000); },
+          () => { b.textContent = measureUrl(c.id); }); };
       c.onclick = e => { if (!e.target.closest("a") && (!c.classList.contains("open") || e.target.closest("h3,.m-top"))) toggle(); };
       c.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target === c) { e.preventDefault(); toggle(); } };
     });
@@ -555,6 +571,7 @@
     const fillInstruments = () => fill("fInstrument", "All", V.instruments.filter(i => !state.area || i.area === state.area).map(i => i.name));
     fillInstruments();
 
+    let pin = location.hash.slice(1);                              // a link to one measure: measures.html#M152
     const draw = () => {
       const q = state.q.toLowerCase();
       const all = M.filter(m => inYear(m) &&
@@ -574,15 +591,28 @@
         Object.assign(state, { year: "", country: "", mineral: "", sector: -1, area: "", instrument: "", stage: "", cooperation: "", chain: "", weight: "", source: "", q: "", shown: 30 });
         remember(""); store("acm-year", ""); fillInstruments(); sync(); draw();
       };
-      $("list").innerHTML = all.slice(0, state.shown).map(card).join("") || '<p class="meta">No measures match these filters.</p>';
-      wireCards($("list"));
+      // the measure a link points to is shown first and open, whatever the filters say
+      const target = pin ? M.find(m => m.id === pin) : null;
+      const shown = all.slice(0, state.shown);
+      const listed = target ? [target, ...shown.filter(m => m !== target)] : shown;
+      $("list").innerHTML = (pin && !target ? `<p class="meta gone">The measure this link pointed to (${esc(pin)}) is no longer in the monitor. It may have been merged into another measure.</p>` : "") +
+        (listed.map(card).join("") || '<p class="meta">No measures match these filters.</p>');
+      wireCards($("list"), (id, open) => history.replaceState(null, "", location.pathname + location.search + (open ? "#" + id : "")));
+      if (target) { const el = document.getElementById(target.id); el.classList.add("open"); el.setAttribute("aria-expanded", "true");
+        // the page above the card settles after this runs (styles, fonts), so bring the card back into view once it has
+        const reveal = () => { const now = document.getElementById(target.id); if (now && location.hash === "#" + target.id) now.scrollIntoView({ block: "start" }); };
+        reveal();
+        if (document.readyState !== "complete") window.addEventListener("load", reveal, { once: true });
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(reveal); }
       $("more").hidden = all.length <= state.shown;
       $("more").textContent = `Show more (${all.length - state.shown} left)`;
 
       // keep the address shareable
       const url = link({ year: state.year, country: state.country, mineral: state.mineral, industry: state.sector, area: state.area, instrument: state.instrument, stage: state.stage, cooperation: state.cooperation, chain: state.chain, weight: state.weight, source: state.source, q: state.q });
-      history.replaceState(null, "", url.replace("measures.html", location.pathname));
+      history.replaceState(null, "", url.replace("measures.html", location.pathname) + (target ? "#" + target.id : ""));
+      pin = "";
     };
+    window.addEventListener("hashchange", () => { pin = location.hash.slice(1); if (pin) draw(); });
     const sync = () => {
       FILTERS.forEach(([id, k]) => { if ($(id)) $(id).value = state[k]; });
       $("fSector").value = state.sector >= 0 ? state.sector : "";
