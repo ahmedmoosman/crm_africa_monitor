@@ -46,38 +46,42 @@ pagetitle: "Methodology · Africa Critical Minerals Policy Monitor"
 **Not counted.** Company results, market commentary, private deals with no state role, and measures aimed only at gold, diamonds, coal, oil or gas.
 :::
 
-## Policy areas and instruments
+## Classification
 
 ```{=html}
+<p class="sub">Every measure is classified five ways. Select a heading to open its definitions.</p>
+<details class="mgroup" open>
+<summary><b>Policy areas and instruments</b><span>The lever being pulled</span></summary>
+<div class="mbody">
 <p class="sub">Each measure gets exactly one instrument. Instruments are grouped into six policy areas, which answer the question "what kind of lever is the government pulling?"</p>
 <div class="scroll" id="vInstruments"></div>
-```
-
-## Stages
-
-```{=html}
+</div>
+</details>
+<details class="mgroup">
+<summary><b>Stages</b><span>How far a measure has got</span></summary>
+<div class="mbody">
 <p class="sub">Stages follow the policy cycle: a measure is proposed, then decided, then takes effect. Each measure is filed at the latest stage reported.</p>
 <div class="scroll" id="vStages"></div>
 <p class="meta" style="margin-top:12px">"Decided" covers a law passed, a decree signed, a deal signed or a project approved. "In effect" covers a rule being enforced, money flowing or a plant under construction.</p>
-```
-
-## Cooperation
-
-```{=html}
+</div>
+</details>
+<details class="mgroup">
+<summary><b>Cooperation</b><span>Alone or with partners</span></summary>
+<div class="mbody">
 <p>Each measure is marked by whether the government acts alone or with others. The mark is derived from the partner countries named in the reports, so it follows the reporting: a partner the press did not name is not counted. When both an African and a non-African partner are named, the measure counts as with African partners. A company owned in another African country does not make a measure cooperation: only governments, state bodies and regional institutions do.</p>
 <div class="scroll" id="vCoop"></div>
-```
-
-## Value chain
-
-```{=html}
+</div>
+</details>
+<details class="mgroup">
+<summary><b>Value chain</b><span>From the mine to the factory</span></summary>
+<div class="mbody">
 <p>Each measure is placed at the stage of the mineral value chain it acts on or is meant to build, from the mine to the factory. The stage is the one the measure targets, not the one the affected companies sit in: a ban on exporting raw lithium ore that is meant to bring processing home counts as Midstream. A measure that targets no single stage, such as a mining code, is filed under Whole chain. An AI model read each title and summary to assign the stage; it is a judgement, and measures with a thin summary default to Whole chain.</p>
 <div class="scroll" id="vChain"></div>
-```
-
-## Market weight
-
-```{=html}
+</div>
+</details>
+<details class="mgroup">
+<summary><b>Market weight</b><span>For export controls: the country's share of world supply</span></summary>
+<div class="mbody">
 <p>The rating is built in four steps. Only measures whose instrument is an export control are rated.</p>
 <ol>
 <li>For each mineral the control restricts, take the country's 2025 mine production and divide it by world mine production. Both figures come from the U.S. Geological Survey, Mineral Commodity Summaries 2026. Platinum group metals use platinum output.</li>
@@ -87,6 +91,8 @@ pagetitle: "Methodology · Africa Critical Minerals Policy Monitor"
 </ol>
 <p>The share is of mine production, not of exports or refined metal. The cut-offs are round numbers chosen by the monitor, so a country just under 10% (Zimbabwe's lithium at 9.7%) is not clearly different from one just above. The rating describes a country's weight in world supply, not whether a control worked.</p>
 <div class="scroll" id="vWeight"></div>
+</div>
+</details>
 ```
 
 ## Sources

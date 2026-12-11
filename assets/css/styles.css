@@ -755,3 +755,25 @@ svg.lvstrip{display:block;max-width:100%;height:auto;margin:10px auto 0}
 .m-link{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink2)}
 .m-link span{letter-spacing:.04em}
 .cards .gone{grid-column:1/-1;margin:0}
+
+/* Methodology: the five classifications fold into one tab */
+.mgroup{border:1px solid var(--line);border-radius:6px;margin:0 0 10px;background:var(--surface)}
+.mgroup summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:14px 16px;cursor:pointer;list-style:none;transition:background-color .2s}
+.mgroup summary::-webkit-details-marker{display:none}
+.mgroup summary::before{content:"";flex:none;align-self:center;width:8px;height:8px;margin-right:2px;border-right:2px solid var(--brand);border-bottom:2px solid var(--brand);transform:rotate(-45deg);transition:transform .2s}
+.mgroup[open] summary::before{transform:rotate(45deg)}
+.mgroup summary b{font:600 17px/1.3 var(--head);color:var(--ink)}
+.mgroup summary span{font-size:14px;color:var(--ink2)}
+.mgroup summary:hover{background:var(--wash)}
+.mgroup summary:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.mgroup[open] summary{border-bottom:1px solid var(--line)}
+.mgroup .mbody{padding:16px}
+.mgroup .mbody>:last-child{margin-bottom:0}
+/* phones: tabs sit two to a row instead of one per row */
+@media(max-width:600px){
+  .panel-tabset .nav-tabs{display:grid;grid-template-columns:1fr 1fr;gap:0 4px}
+  .panel-tabset .nav-tabs .nav-item{min-width:0}
+  .panel-tabset .nav-tabs .nav-link{width:100%;padding:10px 8px;text-align:left}
+  .mgroup summary{padding:12px}
+  .mgroup .mbody{padding:12px}
+}
