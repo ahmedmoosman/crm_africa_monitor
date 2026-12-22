@@ -834,18 +834,21 @@ table.mx .rn,.swipe{display:none}
 /* levers: a ribbon chart, one column per year split by policy area, with a ribbon carrying each area between years */
 svg.ribbons{display:block;max-width:100%;height:auto;margin:6px auto 14px;overflow:visible}
 .ribbons .tyr{font:700 14px var(--head);fill:var(--ink)}
-.ribbons .ttick{font-size:12px;fill:var(--ink2)}
 .ribbons .thin{opacity:.5}
-.ribbons .rbr{opacity:.3;cursor:pointer;transition:opacity .2s}
+.ribbons .rbr{cursor:pointer;transition:opacity .2s}
 .ribbons .rbs{stroke:var(--surface);stroke-width:1;cursor:pointer;transition:opacity .2s}
 .ribbons .rbl{font-size:12px;fill:var(--ink);pointer-events:none;transition:opacity .2s;paint-order:stroke;stroke:var(--surface);stroke-width:2.5px;stroke-linejoin:round;stroke-opacity:.7}
-.ribbons .rbe{font-size:13px}
-.ribbons .rbp{font-weight:700}
-.ribbons .rb:hover .rbr{opacity:.55}
-.ribbons.hl .rbr{opacity:.07}
+.ribbons .rbl.in{font:700 12.5px var(--head);stroke:none}
+.ribbons .rbe{font-size:13px;pointer-events:auto;cursor:pointer}
+.ribbons .rbp{font-weight:600}
+.ribbons .rbd{font-size:12px;fill:var(--ink2)}
+.ribbons .rb:hover .rbr{fill:var(--c);opacity:.5}
+.ribbons.hl .rbr{opacity:.2}
 .ribbons.hl .rbs{opacity:.22}
 .ribbons.hl .rb .rbl,.ribbons.hl .rbe{opacity:.25}
-.ribbons.hl .rb.on .rbr{opacity:.6}
+.ribbons.hl .rb.on .rbr{fill:var(--c);opacity:.58}
+@keyframes rbunroll{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:no-preference){svg.ribbons.play{animation:rbunroll 1.2s cubic-bezier(.4,0,.2,1)}}
 .ribbons.hl .rb.on .rbs,.ribbons.hl .rb.on .rbl,.ribbons.hl .rbe.on{opacity:1}
 /* one year alone: a single bar split by policy area */
 .abar{display:flex;gap:2px;height:34px;margin:8px 0 16px}
@@ -867,5 +870,5 @@ svg.ribbons{display:block;max-width:100%;height:auto;margin:6px auto 14px;overfl
 
 @media (max-width:700px){
   .ct b.tnm{display:none}.ct b.tcd{display:block}
-  .ribbons .rbl{font-size:11.5px}
+  .ribbons .rbl,.ribbons .rbl.in,.ribbons .rbd{font-size:11.5px}
 }

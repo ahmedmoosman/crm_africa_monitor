@@ -9,7 +9,7 @@
   /* ---------- data and vocabulary ---------- */
   const M = DATA.measures;
   const V = DATA.vocab;
-  let leversDraw = null, leversW = 0;           // the lever ribbons are drawn at their card's width, so they are redrawn when that changes
+  let leversDraw = null, leversW = 0, leversPlayed = false, leversIO = null;           // the lever ribbons are drawn at their card's width, so they are redrawn when that changes
   if (window.ResizeObserver && document.getElementById("levers")) new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width);
     if (leversDraw && leversW && Math.abs(w - leversW) > 8) { leversW = w; leversDraw(); } else if (!leversW) leversW = w; }).observe(document.getElementById("levers"));
   const NAMES = DATA.countries;                 // countries with at least one measure
@@ -281,12 +281,12 @@
       const years = allYears.filter(y => per[y].length), n = years.length;
       const cnt = (i, y) => per[y].filter(m => m.area === AREAS[i]).length;
       const go = i => link({ area: AREAS[i], country: c });
-      let chart = "", thin = false;
+      let chart = "", thin = false, change = "";
       if (n > 1) {
         // drawn at the card's own width, so text keeps its size on a phone instead of shrinking with the picture
         const W = Math.max(300, ($("levers").clientWidth || 1000) - 42), small = W < 600;
-        const cw = small ? 28 : 46, GAP = 2, T = 46, B = 8, H = Math.round(Math.min(400, Math.max(300, W * .4)));
-        const L = 4, R = W - (small ? 38 : 196), avail = H - T - B - GAP * (AREAS.length - 1);
+        const cw = small ? 34 : 54, GAP = 2, T = 30, B = 8, H = Math.round(Math.min(400, Math.max(300, W * .4)));
+        const L = 4, R = W - (small ? 52 : 212), avail = H - T - B - GAP * (AREAS.length - 1);
         const X = j => L + cw / 2 + j / (n - 1) * (R - L - cw);
         const cols = years.map(y => { const d = per[y].length, seg = {}; let yy = T;
           [...rank].sort((a, b) => cnt(b, y) - cnt(a, y)).forEach(i => { const h = cnt(i, y) / d * avail; seg[i] = { y0: yy, y1: yy + h, v: cnt(i, y), d }; yy += h + GAP; });
@@ -294,19 +294,32 @@
         const f = v => v.toFixed(1);
         const ribbon = (i, j) => { const a = cols[j][i], b = cols[j + 1][i], x0 = X(j) + cw / 2, x1 = X(j + 1) - cw / 2, mx = f((x0 + x1) / 2);
           return `M${f(x0)} ${f(a.y0)}C${mx} ${f(a.y0)} ${mx} ${f(b.y0)} ${f(x1)} ${f(b.y0)}L${f(x1)} ${f(b.y1)}C${mx} ${f(b.y1)} ${mx} ${f(a.y1)} ${f(x0)} ${f(a.y1)}Z`; };
+        // a block tall enough carries its share inside; a shorter one has it beside; the shortest only in its tooltip
+        const INSIDE = 15, BESIDE = 8, hgt = s => s.y1 - s.y0, sh = (i, y) => pct(cnt(i, y), per[y].length);
+        // the change in each area's share between the first and the last year with enough measures to carry a share
+        const solid = years.filter(y => per[y].length >= THIN), yA = solid[0], yB = solid[solid.length - 1];
+        const delta = i => (solid.length > 1 ? sh(i, yB) - sh(i, yA) : null);
+        const dtxt = d => (d > 0 ? "\u25B2" : d < 0 ? "\u25BC" : "\u00B1") + Math.abs(d);
+        if (solid.length > 1) change = ` The figure at the end of each ribbon is the change in that area's share from ${yA} to ${yB}, in percentage points.`;
         // names at the right-hand column, nudged apart so that thin blocks keep theirs
         const last = cols[n - 1], ends = rank.filter(i => last[i].v).sort((a, b) => last[a].y0 - last[b].y0).map(i => ({ i, y: (last[i].y0 + last[i].y1) / 2 + 4.5 }));
         ends.forEach((e, q) => { if (q && e.y < ends[q - 1].y + 15) e.y = ends[q - 1].y + 15; });
         for (let q = ends.length - 1; q >= 0; q--) { const cap = q === ends.length - 1 ? H - 2 : ends[q + 1].y - 15; if (ends[q].y > cap) ends[q].y = cap; }
         thin = years.some(y => per[y].length < THIN);
         chart = `<svg class="ribbons" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of measures in each policy area, by the year first reported">
-          ${years.map((y, j) => `<g class="${per[y].length < THIN ? "thin" : ""}"><text class="tyr" x="${f(X(j))}" y="16" text-anchor="middle">${y}</text><text class="ttick" x="${f(X(j))}" y="33" text-anchor="middle">[${per[y].length}]</text></g>`).join("")}
-          ${rank.map(i => `<g class="rb" data-i="${i}">
-            ${years.slice(0, -1).map((_, j) => `<path class="rbr" d="${ribbon(i, j)}" style="fill:var(--a${i})" data-go="${go(i)}" data-tip="${esc(AREAS[i])}: ${pct(totals[i], total)}% of all measures [${totals[i]}]"/>`).join("")}
-            ${years.map((y, j) => { const s = cols[j][i]; return !s.v ? "" : `<rect class="rbs${s.d < THIN ? " thin" : ""}" x="${f(X(j) - cw / 2)}" y="${f(s.y0)}" width="${cw}" height="${f(Math.max(1.5, s.y1 - s.y0))}" rx="3" style="fill:var(--a${i})"
+          ${years.map((y, j) => `<g class="${per[y].length < THIN ? "thin" : ""}"><text class="tyr" x="${f(X(j))}" y="16" text-anchor="middle">${y}</text></g>`).join("")}
+          <defs>${rank.map(i => `<linearGradient id="rg${i}" x1="0" x2="1" y1="0" y2="0">${[[0, .66], [.5, .24], [1, .66]].map(([o, a]) => `<stop offset="${o}" style="stop-color:var(--a${i});stop-opacity:${a}"/>`).join("")}</linearGradient>`).join("")}</defs>
+          ${rank.map(i => `<g class="rb" data-i="${i}" style="--c:var(--a${i})">
+            ${years.slice(0, -1).map((_, j) => `<path class="rbr" d="${ribbon(i, j)}" fill="url(#rg${i})" data-go="${go(i)}" data-tip="${esc(AREAS[i])}: ${pct(totals[i], total)}% of all measures [${totals[i]}]"/>`).join("")}
+            ${years.map((y, j) => { const s = cols[j][i]; return !s.v ? "" : `<rect class="rbs${s.d < THIN ? " thin" : ""}" x="${f(X(j) - cw / 2)}" y="${f(s.y0)}" width="${cw}" height="${f(Math.max(1.5, s.y1 - s.y0))}" rx="5" style="fill:var(--a${i})"
               data-go="${go(i)}" data-tip="${esc(AREAS[i])}, first reported in ${y}: ${pct(s.v, s.d)}% [${s.v} of ${plural(s.d, "measure")}]"/>`; }).join("")}
-            ${years.slice(0, -1).map((y, j) => { const s = cols[j][i]; return s.y1 - s.y0 < 13 ? "" : `<text class="rbl" x="${f(X(j) + cw / 2 + 5)}" y="${f((s.y0 + s.y1) / 2 + 4.5)}">${pct(s.v, s.d)}%</text>`; }).join("")}</g>`).join("")}
-          ${ends.map(e => `<text class="rbl rbe" data-i="${e.i}" x="${f(X(n - 1) + cw / 2 + 8)}" y="${f(e.y)}"><tspan class="rbp">${pct(last[e.i].v, last[e.i].d)}%</tspan>${small ? "" : " " + esc(AREAS[e.i])}</text>`).join("")}
+            ${years.map((y, j) => { const s = cols[j][i], h = hgt(s), my = f((s.y0 + s.y1) / 2 + 4.5), tn = s.d < THIN ? " thin" : "";
+              return !s.v || h < BESIDE ? "" : h >= INSIDE ? `<text class="rbl in${tn}" x="${f(X(j))}" y="${my}" text-anchor="middle" style="fill:var(--a${i}t)">${pct(s.v, s.d)}%</text>`
+                : j < n - 1 ? `<text class="rbl${tn}" x="${f(X(j) + cw / 2 + 5)}" y="${my}">${pct(s.v, s.d)}%</text>` : ""; }).join("")}</g>`).join("")}
+          ${ends.map(e => { const s = last[e.i], d = delta(e.i), own = hgt(s) < INSIDE ? pct(s.v, s.d) + "%" : "", nm = [own, small ? "" : esc(AREAS[e.i])].filter(Boolean).join(" ");
+            const tip = d === null ? `${AREAS[e.i]}: ${pct(totals[e.i], total)}% of all measures`
+              : `${AREAS[e.i]}: ${sh(e.i, yA)}% of the measures first reported in ${yA}, ${sh(e.i, yB)}% in ${yB}`;
+            return `<text class="rbl rbe" data-i="${e.i}" x="${f(X(n - 1) + cw / 2 + 8)}" y="${f(e.y)}" data-go="${go(e.i)}" data-tip="${esc(tip)}">${nm ? `<tspan class="rbp">${nm}</tspan>` : ""}${d === null ? "" : `<tspan class="rbd" dx="${nm ? 7 : 0}">${dtxt(d)}</tspan>`}</text>`; }).join("")}
         </svg>`;
       } else if (total) {
         chart = `<div class="abar" role="img" aria-label="Share of measures in each policy area">${rank.filter(i => totals[i]).map(i => `<a class="abs" data-i="${i}" style="flex:${totals[i]} 1 0;background:var(--a${i});color:var(--a${i}t)" href="${go(i)}"
@@ -319,14 +332,20 @@
           <span class="anum">${pct(totals[i], total)}% <small>[${totals[i]}]</small></span>
           <span class="achips">${V.instruments.filter(x => x.area === AREAS[i]).map(x => { const q = rows.filter(m => m.instrument === x.name).length;
             return `<a class="tag" href="${link({ instrument: x.name, country: c })}" data-tip="${esc(x.desc)}">${esc(x.name)} <small>[${q}]</small></a>`; }).join("")}</span></div>`).join("")}</div>
-        <p class="meta anote">${n > 1 ? `Each column is a year, split by policy area: a taller block is a larger share of the measures first reported that year, and the largest sits on top. A ribbon follows each area from year to year. Shares are used because later years are covered by far more sources. Each measure is counted once, in its first year; the "Reported in" filter also counts later coverage, so its totals are higher. ${thin ? `Years with fewer than ${THIN} measures are shown faint: one measure moves their shares a long way. ` : ""}Point at a row below to pick out its ribbon; select` : "Each colour is a policy area. Select"} a block or a name to read the measures.</p>`;
+        <p class="meta anote">${n > 1 ? `Each column is a year, split by policy area: a taller block is a larger share of the measures first reported that year, and the largest sits on top. A ribbon follows each area from year to year.${change} Shares are used because later years are covered by far more sources. Measures first reported: ${years.map(y => `${per[y].length} in ${y}`).join(", ").replace(/, ([^,]*)$/, " and $1")}. Each is counted once, in its first year; the "Reported in" filter also counts later coverage, so its totals are higher. ${thin ? `Years with fewer than ${THIN} measures are shown faint: one measure moves their shares a long way. ` : ""}Point at a row below to pick out its ribbon; select` : "Each colour is a policy area. Select"} a block or a name to read the measures.</p>`;
       const box = $("levers"), pic = box.querySelector("svg.ribbons, .abar");
       if (pic) {
         // plain click handlers: Quarto's navigation script cannot handle links inside an SVG
         pic.querySelectorAll("[data-go]").forEach(el => { el.onclick = () => { location.href = el.dataset.go; }; });
         const pick = i => { pic.classList.add("hl"); pic.querySelectorAll(`[data-i="${i}"]`).forEach(x => x.classList.add("on")); };
         const drop = () => { pic.classList.remove("hl"); pic.querySelectorAll(".on").forEach(x => x.classList.remove("on")); };
-        box.querySelectorAll(".arow, .rb, .abs").forEach(r => { r.onmouseenter = () => pick(r.dataset.i); r.onmouseleave = drop; });
+        box.querySelectorAll(".arow, .rb, .rbe, .abs").forEach(r => { r.onmouseenter = () => pick(r.dataset.i); r.onmouseleave = drop; });
+        // the ribbons unroll from left to right the first time they come into view
+        if (leversIO) { leversIO.disconnect(); leversIO = null; }
+        if (!leversPlayed && window.IntersectionObserver && pic.matches("svg.ribbons")) {
+          leversIO = new IntersectionObserver(en => { if (en.some(e => e.isIntersecting)) { leversPlayed = true; pic.classList.add("play"); leversIO.disconnect(); leversIO = null; } }, { threshold: .3 });
+          leversIO.observe(pic);
+        }
       }
     };
     drawLevers(); leversDraw = drawLevers; }
