@@ -11,6 +11,9 @@
   --st1:#84bebf; --st2:#44908f; --st3:#0b4f52; --st1t:#041a1c; --st2t:#041a1c; --st3t:#fff;
   --w2:#cf9b7a; --w1:#a85f33; --w0:#63300f; --w2t:#2a1307; --w1t:#fff; --w0t:#fff;
   --co0:#c9c4bd; --co1:#3f6fb5; --co2:#dba12c;
+  /* the six policy areas, in the order Trade, Revenue, Ownership & access, Value addition, Governance, Foreign partnerships */
+  --a0:#19b3b3; --a1:#d9a441; --a2:#8a4a22; --a3:#3566c0; --a4:#5b8c1a; --a5:#c2557e;
+  --a0t:#04201f; --a1t:#2a1b02; --a2t:#fff; --a3t:#fff; --a4t:#0c1503; --a5t:#fff;
   --r:4px; --ease:cubic-bezier(.16,1,.3,1);
   --head:"Ubuntu","Ubuntu Sans",system-ui,sans-serif;
 }
@@ -21,6 +24,8 @@ body.quarto-dark{
   --st1:#2b6567; --st2:#4f9c9d; --st3:#a6dcdd; --st1t:#fff; --st2t:#041a1c; --st3t:#041a1c;
   --w2:#74482b; --w1:#b77a4c; --w0:#f0c7a6; --w2t:#fff; --w1t:#2a1307; --w0t:#2a1307;
   --co0:#5f5a55; --co1:#6a9be0; --co2:#c9932f;
+  --a0:#19b3b3; --a1:#c9932f; --a2:#9a4f24; --a3:#3566c0; --a4:#5b8c1a; --a5:#cf4a86;
+  --a0t:#04201f; --a1t:#2a1b02; --a2t:#fff; --a3t:#fff; --a4t:#0c1503; --a5t:#fff;
 }
 
 /* ---------- base ---------- */
@@ -509,7 +514,6 @@ svg.flow{display:block;width:100%;min-width:640px;height:auto}
 svg.goals{display:block;width:100%;min-width:720px;height:auto}
 .goals .gshelf{stroke:var(--ink);stroke-width:1.5}
 .goals .gb{cursor:pointer}
-.goals .gb:hover .go{fill:#d9b9a4}
 .goals .gnum{font:700 17px var(--head);fill:var(--ink)}
 .goals .glab{font-size:12.5px;fill:var(--ink2)}
 .gkey{display:inline-flex;align-items:center;gap:6px;margin-right:14px}
@@ -686,7 +690,7 @@ a.cg-head:hover{text-decoration:underline;text-underline-offset:3px}
 #scatter svg{max-width:none}
 #scatter .scpanel .axis{stroke:#8d908a;stroke-width:1}
 #scatter .scpanel .tick{fill:#b9bbb6;font-size:12px}
-#scatter .axname{font:700 12px var(--head);letter-spacing:.08em;text-transform:uppercase;fill:var(--ink2)}
+#scatter .axname{font:700 12px var(--head);letter-spacing:.08em;text-transform:uppercase;fill:var(--data)}
 #scatter .dot{fill-opacity:.62;stroke:#fff;stroke-opacity:.85;stroke-width:1.2;transition:opacity .2s,fill-opacity .2s,stroke-width .2s}
 #scatter .dot:hover,#scatter .dot:focus{fill-opacity:.95;stroke:#fff;stroke-width:2.2;outline:0}
 #scatter .dsym{font:700 10px var(--head);fill:#fff;pointer-events:none}
@@ -827,50 +831,34 @@ table.mx .rn,.swipe{display:none}
 /* Compare: the sentence above the columns */
 .clead{margin:22px 0 14px}
 
-/* levers: one row per policy area, its share overall and in each year */
-.pa-grid{display:grid;gap:2px;margin:6px 0 8px}
-.pa-row{display:grid;grid-template-columns:190px minmax(170px,1.5fr) repeat(var(--yrs),minmax(72px,1fr));gap:6px 20px;align-items:center;padding:9px 8px;margin:0 -8px;border-radius:8px;transition:background .15s}
-.pa-grid.one .pa-row{grid-template-columns:190px minmax(0,1fr)}
-.pa-row:not(.pa-head):hover{background:var(--tag)}
-.pa-head{font-size:12px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.07em;border-bottom:2px solid var(--ink);border-radius:0;padding-top:0;padding-bottom:7px}
-.pa-head small{font-weight:400;letter-spacing:0}
-.pa-over{padding-top:0;padding-bottom:2px}
-.pa-over:hover{background:none}
-.pa-span{grid-column:3/-1;font-size:12px;color:var(--ink2);border-bottom:1px solid var(--line);padding-bottom:3px}
-.pa-name{font:700 15px var(--head);color:var(--ink);text-decoration:none}
-.pa-name:hover{text-decoration:underline;color:var(--ink)}
-.pa-all,.pa-yr{display:flex;align-items:center;gap:8px;min-width:0;color:var(--ink);text-decoration:none}
-.pa-all:hover{color:var(--ink)}
-.pa-bar{flex:1;min-width:0;height:14px;display:block}
-.pa-bar b{display:block;height:100%;min-width:2px;background:var(--data);border-radius:0 4px 4px 0}
-.pa-bar.yr{height:9px}
-.pa-bar.yr b{background:color-mix(in srgb,var(--data) 70%,var(--surface))}
-.pa-all em{flex:0 0 80px;font:700 16px var(--head);white-space:nowrap}
-.pa-all em small{font-weight:400;font-size:13px;color:var(--ink2)}
-.pa-yr em{flex:0 0 32px;font-style:normal;font-size:13px;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
-.pa-yr:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:3px}
-.pa-yr.thin,.pa-head .thin{opacity:.5}
-.pa-row .achips{grid-column:2/-1}
+/* levers: a ribbon chart, one column per year split by policy area, with a ribbon carrying each area between years */
+svg.ribbons{display:block;max-width:100%;height:auto;margin:6px auto 14px;overflow:visible}
+.ribbons .tyr{font:700 14px var(--head);fill:var(--ink)}
+.ribbons .ttick{font-size:12px;fill:var(--ink2)}
+.ribbons .thin{opacity:.5}
+.ribbons .rbr{opacity:.3;cursor:pointer;transition:opacity .2s}
+.ribbons .rbs{stroke:var(--surface);stroke-width:1;cursor:pointer;transition:opacity .2s}
+.ribbons .rbl{font-size:12px;fill:var(--ink);pointer-events:none;transition:opacity .2s;paint-order:stroke;stroke:var(--surface);stroke-width:2.5px;stroke-linejoin:round;stroke-opacity:.7}
+.ribbons .rbe{font-size:13px}
+.ribbons .rbp{font-weight:700}
+.ribbons .rb:hover .rbr{opacity:.55}
+.ribbons.hl .rbr{opacity:.07}
+.ribbons.hl .rbs{opacity:.22}
+.ribbons.hl .rb .rbl,.ribbons.hl .rbe{opacity:.25}
+.ribbons.hl .rb.on .rbr{opacity:.6}
+.ribbons.hl .rb.on .rbs,.ribbons.hl .rb.on .rbl,.ribbons.hl .rbe.on{opacity:1}
+/* one year alone: a single bar split by policy area */
+.abar{display:flex;gap:2px;height:34px;margin:8px 0 16px}
+.abs{display:flex;align-items:center;justify-content:center;min-width:3px;font:700 13px var(--head);text-decoration:none;transition:opacity .2s}
+.abs:first-child{border-radius:4px 0 0 4px}.abs:last-child{border-radius:0 4px 4px 0}
+.abar.hl .abs{opacity:.25}.abar.hl .abs.on{opacity:1}
 
-/* policy goals: ranked bars, the part in effect in the stage colour */
-.gbars{display:grid;gap:2px;margin:6px 0 6px}
-.gbar{display:grid;grid-template-columns:190px minmax(0,1fr) 88px 96px;align-items:center;gap:4px 14px;padding:8px;margin:0 -8px;border-radius:8px;color:var(--ink);text-decoration:none;transition:background .15s}
-.gbar:hover{background:var(--tag);color:var(--ink)}
-.gname{font:700 15px var(--head)}
-.gtrack{display:flex;gap:2px;height:14px;min-width:0}
-.gtrack i{display:block;height:100%;min-width:2px}
-.gtrack i:last-child{border-radius:0 4px 4px 0}
-.gon,.gkey i.gon{background:var(--st3)}
-.goff,.gkey i.goff{background:var(--axis)}
-.gkey i{border-radius:3px}
-.gval{font:700 16px var(--head);white-space:nowrap}
-.gval small{font-weight:400;font-size:13px;color:var(--ink2)}
-.geff{font-size:13px;color:var(--ink2);white-space:nowrap}
-
-/* supply chart: one colour; the mineral chosen in the key is picked out by dimming the rest */
-#scatter .dot{fill:var(--data)}
-.sckey b{font:700 11px var(--head);color:var(--ink2);min-width:14px;text-align:center}
-.sckey{padding-left:10px}
+/* policy goals: circles on a shelf; the inner circle is the part in effect, in the stage colour */
+.goals .go{fill:color-mix(in srgb,var(--data) 26%,var(--surface))}
+.goals .gi{fill:var(--st3)}
+.goals .gb:hover .go{fill:color-mix(in srgb,var(--data) 40%,var(--surface))}
+.goals .geff{font-size:11.5px;fill:var(--ink2)}
+.gkey i.go{background:color-mix(in srgb,var(--data) 26%,var(--surface))}.gkey i.gi{background:var(--st3)}
 
 /* map tiles carry the country's name; on a phone the tile is too small, so the code stays */
 .tilemap{grid-template-columns:repeat(6,minmax(0,78px))}
@@ -878,15 +866,6 @@ table.mx .rn,.swipe{display:none}
 .ct b.tcd{display:none}
 
 @media (max-width:700px){
-  .pa-head,.pa-over{display:none}
-  .pa-row,.pa-grid.one .pa-row{grid-template-columns:repeat(var(--yrs),minmax(0,1fr));gap:6px 12px;padding:12px 8px;border-top:1px solid var(--line);border-radius:0}
-  .pa-name,.pa-all,.pa-row .achips{grid-column:1/-1}
-  .pa-yr{flex-direction:column;align-items:stretch;gap:3px}
-  .pa-yr::before{content:attr(data-y);font-size:11px;color:var(--ink2)}
-  .pa-yr em{flex:none;text-align:left}
-  .pa-yr .pa-bar{flex:none;width:100%}
-  .gbar{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:10px 8px}
-  .gname{grid-column:1/-1}
-  .geff{grid-column:1/-1}
   .ct b.tnm{display:none}.ct b.tcd{display:block}
+  .ribbons .rbl{font-size:11.5px}
 }

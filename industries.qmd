@@ -25,7 +25,7 @@ description: "How much of the world's supply of each critical mineral 15 African
 ## Policy against supply
 
 ```{=html}
-<p class="sub">One square per country and mineral, sized by the tonnage mined; larger squares carry the mineral's symbol. Further right is a larger share of world production; higher is more reported measures.</p>
+<p class="sub">One square per country and mineral. Colour is the mineral; size is the tonnage mined. Further right is a larger share of world production; higher is more reported measures.</p>
 <div id="scatter"></div>
 <p class="meta">Select a square to see its measures, or a mineral in the key to pick it out. Both scales are stretched at the low end, where most squares sit, so that small suppliers can be told apart. Square sizes grow with each tenfold rise in tonnage, because bauxite is mined in hundreds of millions of tonnes and tantalum in hundreds; platinum group metals use platinum output. Production: USGS Mineral Commodity Summaries 2026.</p>
 ```
