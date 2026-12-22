@@ -889,5 +889,4 @@ svg.ribbons{display:block;max-width:100%;height:auto;margin:6px auto 14px;overfl
 .sykey{display:flex;flex-direction:column;gap:5px;margin-top:10px;color:var(--ink)}
 .sykey span{display:flex;align-items:center;gap:7px}
 .sykey i{flex:0 0 14px;height:12px;border-radius:2px}
-.sysub{display:block;margin-top:8px}
 @media (max-width:700px){.sykey{flex-direction:row;flex-wrap:wrap;gap:6px 16px}.syr{grid-template-columns:40px 1fr 96px}}

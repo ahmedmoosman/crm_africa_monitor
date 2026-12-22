@@ -715,7 +715,7 @@
             d.a ? `<i class="s" style="flex:${d.a} 1 0"></i>` : ""}${d.b ? `<i class="h" style="flex:${d.b} 1 0"></i>` : ""}${d.o ? `<i class="o" style="flex:${d.o} 1 0"></i>` : ""}</div>`}</div>
           <em>${pct(d.n, tot)}% <small>${d.n ? `${d.a} of ${d.n}` : "–"}</small></em></div>`).join("")}</div>`; };
       const byYearNote = `The year each measure appeared, and how far it has got<span class="sykey"><span><i class="s"></i>In effect</span><span><i class="h"></i>Not yet in effect</span>${
-        anyOut ? '<span><i class="o"></i>Reversed, lapsed or unclear</span>' : ""}</span><span class="sysub">After each bar: the year's share of the country's measures, then how many are in effect.</span>`;
+        anyOut ? '<span><i class="o"></i>Reversed, lapsed or unclear</span>' : ""}</span>`;
       const controls = r => { const w = r.filter(m => m.weight); return !w.length ? '<p class="meta">No export controls.</p>' :
         `<div class="csub"><b>${w.length}</b> export control${w.length > 1 ? "s" : ""}</div>` + share(WEIGHTS.map(b => [b, w.filter(m => m.weight.band === b).length]), w.length); };
       const period = state.year || (YEARS.length > 1 ? YEARS[0] + "–" + YEARS[YEARS.length - 1] : YEARS[0]);
