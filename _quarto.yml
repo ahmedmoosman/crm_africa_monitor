@@ -10,6 +10,7 @@ project:
 website:
   title: "Africa Critical Minerals Policy Monitor"
   search: false
+  site-url: "https://ahmedmoosman.github.io/crm_africa_monitor/"
   description: "What governments in 15 African mining countries are doing about critical minerals: export controls, royalties, state stakes and partnerships, each with its sources."
   open-graph: true
   twitter-card: true
@@ -37,5 +38,6 @@ format:
     page-layout: full
     toc: false
     anchor-sections: false
+    canonical-url: true
     include-in-header: _includes/head.html
     include-after-body: _includes/after-body.html

@@ -35,7 +35,7 @@ description: "What governments in 15 African mining countries are doing about cr
 <p class="sub">A measure moves from proposal to decision to effect. Each one is counted at the latest stage reported.</p>
 <div class="card" id="stages"></div>
 
-<h2 class="sec">Who is involved, to what end, and when?</h2>
+<h2 class="sec">Who is involved, and to what end?</h2>
 ```
 
 ::: {.panel-tabset}
@@ -58,15 +58,13 @@ description: "What governments in 15 African mining countries are doing about cr
 <p class="sub">What the measure is meant to achieve, as reported. A measure can have several goals.</p><div id="bGoal"></div>
 ```
 
-## Timeline
-
-```{=html}
-<p class="sub">When each measure first appeared in the press or an official source, month by month.</p><div id="time"></div>
-```
-
 :::
 
 ```{=html}
+<h2 class="sec">When were the measures reported?</h2>
+<p class="sub">When each measure first appeared in the press or an official source, month by month.</p>
+<div class="card" id="time"></div>
+
 <h2 class="sec">Which measures are reported most?</h2>
 <p class="sub">The measures with the most sources. Select a card to open it.</p>
 <div class="cards" id="top"></div>

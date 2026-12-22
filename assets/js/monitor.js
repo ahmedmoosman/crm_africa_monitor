@@ -450,7 +450,9 @@
       const P = Object.keys(tally).sort((x, y) => tally[y] - tally[x]).slice(0, 8);
       const rightOf = m => (c ? m.area : m.country), rt = {}, cell = {};
       rows.forEach(m => partnersOf(m).forEach(p => { if (!P.includes(p)) return; const r = rightOf(m); rt[r] = (rt[r] || 0) + 1; cell[p + "|" + r] = (cell[p + "|" + r] || 0) + 1; }));
-      let R = Object.keys(rt).sort((x, y) => rt[y] - rt[x]);
+      // listed by the number of measures, which is the figure printed beside each; ribbons count a measure once per partner
+      const rAll = {}; rows.forEach(m => { if (partnersOf(m).some(p => P.includes(p))) { const r = rightOf(m); rAll[r] = (rAll[r] || 0) + 1; } });
+      let R = Object.keys(rt).sort((x, y) => rAll[y] - rAll[x] || rt[y] - rt[x]);
       if (R.length > 8) { const rest = R.slice(7); R = R.slice(0, 7).concat("Other"); rt.Other = 0;
         rest.forEach(r => { rt.Other += rt[r]; P.forEach(p => { if (cell[p + "|" + r]) cell[p + "|Other"] = (cell[p + "|Other"] || 0) + cell[p + "|" + r]; }); }); }
       const tot = P.reduce((t, p) => t + tally[p], 0), np = rows.filter(m => partnersOf(m).length).length, rm = {};   // np: measures that name a partner
@@ -688,7 +690,19 @@
       const period = state.year || (YEARS.length > 1 ? YEARS[0] + "–" + YEARS[YEARS.length - 1] : YEARS[0]);
       const row = (title, note, f) => `<div class="crow" ${tpl}><div class="chead"><b>${title}</b>${note ? `<span class="meta">${note}</span>` : ""}</div>
         ${cols.map(({ k, r }) => `<div class="ccell"><div class="ccn">${esc(NAMES[k])}</div>${r.length || title === "Measures" ? f(r, k) : '<p class="meta">No measures.</p>'}</div>`).join("")}${spare ? "<div></div>" : ""}</div>`;
-      $("compare").innerHTML =
+      // one sentence on what the columns show, as on the Overview charts
+      const some = cols.filter(x => x.r.length), most = Math.max(0, ...some.map(x => x.r.length)), lastStage = STAGES.find(s => STEP[s] === 3);
+      const names = a => { const b = a.map(x => `<b>${esc(NAMES[x.k])}</b>`); return b.length < 3 ? b.join(" and ") : b.slice(0, -1).join(", ") + " and " + b[b.length - 1]; };
+      const group = ["", "", "two", "three"][cols.length] || "countries shown", kind = mineral ? esc(mineral.toLowerCase()) + " measures" : "measures";
+      const tops = some.filter(x => x.r.length === most), inEff = x => x.r.filter(m => m.status === lastStage).length;
+      // shares are compared as printed (whole per cent), so two countries on the same figure are both named
+      const effPct = x => pct(inEff(x), x.r.length), topPct = Math.max(0, ...some.map(effPct)), far = some.filter(x => effPct(x) === topPct);
+      const lead = !some.length ? `None of these countries has ${kind} reported in this period.`
+        : (tops.length === cols.length && cols.length > 1 ? `The ${group} have the same number of ${kind}, ${most} each.`
+          : `${names(tops)} ${tops.length > 1 ? "have" : "has"} the most ${kind} of the ${group}, ${most}${tops.length > 1 ? " each" : ""}.`) +
+          (some.length > 1 && lastStage && far.length < some.length ? (far.length > 1 ? ` ${names(far)} have the largest share ${esc(lastStage.toLowerCase())}, ${topPct}% each.`
+            : ` ${names(far)} has the largest share ${esc(lastStage.toLowerCase())}: ${topPct}% of its ${plural(far[0].r.length, "measure")}.`) : "");
+      $("compare").innerHTML = `<p class="cooplead clead">${lead}</p>` +
         `<div class="crow top" ${tpl}><div class="chead"><span class="meta">${esc(mineral || "All minerals")} · measures reported ${period}</span></div>
           ${cols.map(({ k }) => `<div class="ccell"><b>${esc(NAMES[k])}</b></div>`).join("")}
           ${spare ? '<button type="button" class="addbtn caddcell">+ Add a country</button>' : ""}</div>` +
@@ -841,9 +855,9 @@
   function methodologyPage() {
     const s = DATA.stats;
     const steps = [
-      ["1 · Collect", s.retrieved, `Press articles from news search and outlet feeds, plus ${s.official_items} publications from government and state-company websites.`],
+      ["1 · Collect", s.retrieved, `Press articles from news search and outlet feeds, plus ${Number(s.official_items).toLocaleString()} publications from government and state-company websites.`],
       ["2 · Match", s.candidates, `The headline names one of the ${Object.keys(ALL_NAMES).length} countries and a mining term.`],
-      ["3 · Screen", s.screened, `The full text reports a government body acting on a critical mineral (${s.official_screened} of these are official publications).`],
+      ["3 · Screen", s.screened, `The full text reports a government body acting on a critical mineral (${Number(s.official_screened).toLocaleString()} of these are official publications).`],
       ["4 · Extract & merge", M.length, "Distinct measures, with repeat reports of the same action merged into one."],
     ];
     $("funnel").innerHTML = steps.map(([k, n, p]) => `<div class="step"><span class="k">${k}</span><b>${Number(n).toLocaleString()}</b>
@@ -865,6 +879,12 @@
       ${(V.cooperation || []).map(c => `<tr class="first"><td>${esc(c.name)}</td><td>${esc(c.desc)}</td><td class="num" data-l="Measures">${M.filter(m => m.cooperation === c.name).length}</td></tr>`).join("")}</table>`;
     if ($("vWeight")) $("vWeight").innerHTML = `<table class="vt"><tr><th>Market weight</th><th>Meaning</th><th class="num">Export controls</th></tr>
       ${(V.weights || []).map(w => `<tr class="first"><td>${esc(w.name)}</td><td>${esc(w.desc)}</td><td class="num" data-l="Export controls">${M.filter(m => m.weight && m.weight.band === w.name).length}</td></tr>`).join("")}</table>`;
+    if ($("vLevel")) { const none = M.filter(m => !m.level).length;
+      $("vLevel").innerHTML = `<table class="vt"><tr><th>Level</th><th>Meaning</th><th class="num">Measures</th></tr>
+      ${(V.levels || []).map(l => `<tr class="first"><td>${esc(l.name)}</td><td>${esc(l.desc)}</td><td class="num" data-l="Measures">${M.filter(m => m.level === l.name).length}</td></tr>`).join("")}
+      ${none ? `<tr class="first"><td>Not recorded</td><td>No level was recorded for the measure</td><td class="num" data-l="Measures">${none}</td></tr>` : ""}</table>`; }
+    if ($("vGoals")) $("vGoals").innerHTML = `<table class="vt"><tr><th>Goal</th><th>Meaning</th><th class="num">Measures</th></tr>
+      ${(V.goals || []).map(g => `<tr class="first"><td>${esc(g.name)}</td><td>${esc(g.desc)}</td><td class="num" data-l="Measures">${M.filter(m => (m.goals || []).includes(g.name)).length}</td></tr>`).join("")}</table>`;
     if ($("vMinerals")) $("vMinerals").innerHTML = Object.keys(MIN).map(x => `<a class="tag" href="${link({ mineral: x })}"><b>${sym(x)}</b>${esc(x)}</a>`).join("");
   }
 
@@ -882,6 +902,19 @@
   document.addEventListener("mousemove", e => showTip(e.target, e.clientX, e.clientY));
   document.addEventListener("focusin", e => { const r = e.target.getBoundingClientRect(); showTip(e.target, r.left, r.bottom - 8); });
   document.addEventListener("focusout", () => showTip(null));
+
+  /* ---------- access ---------- */
+  document.body.insertAdjacentHTML("afterbegin", '<a class="skip" href="#quarto-document-content">Skip to content</a>');
+  // chart squares, bars and ticks are links with no text: each takes its tooltip as its name, so keyboard and
+  // screen-reader users hear what it is. The charts are redrawn on every filter change, so new ones are named as they appear.
+  const nameMarks = root => { if (!root.querySelectorAll) return;
+    [...(root.matches && root.matches("[data-tip]") ? [root] : []), ...root.querySelectorAll("a[data-tip],[tabindex][data-tip],[data-go][data-tip]")].forEach(el => {
+      if (el.hasAttribute("aria-label") || el.textContent.trim()) return;
+      el.setAttribute("aria-label", el.dataset.tip);
+      if (el.tagName !== "A" && el.dataset.go && !el.hasAttribute("role")) el.setAttribute("role", "link");
+    }); };
+  new MutationObserver(list => list.forEach(r => r.addedNodes.forEach(nameMarks))).observe(document.body, { childList: true, subtree: true });
+  document.querySelectorAll(".quarto-color-scheme-toggle:not([aria-label])").forEach(el => el.setAttribute("aria-label", "Switch between light and dark"));
 
   /* ---------- start ---------- */
   render();

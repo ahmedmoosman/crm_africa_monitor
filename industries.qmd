@@ -19,7 +19,7 @@ description: "How much of the world's supply of each critical mineral 15 African
 <p class="sub">Each card has 100 squares for the world total. The coloured squares are the share in the monitored countries, largest holder darkest. Underneath: how many measures target the mineral, and how many of them control exports, and the industries the mineral feeds.</p>
 <div class="seg" id="mkMode"><button class="on">Mine production</button><button>Reserves</button></div>
 <div id="market"></div>
-<p class="meta" style="margin-top:14px">Production and reserves: U.S. Geological Survey, Mineral Commodity Summaries 2026 (2025 estimates). Only countries the USGS lists separately are shown, so small producers are missing. Platinum group metals use platinum output. Uranium is not in the USGS summaries. Measure counts are from this monitor. The industries each mineral feeds are background reference on typical end uses, not taken from the press coverage.</p>
+<p class="meta" style="margin-top:14px">Production and reserves: U.S. Geological Survey, Mineral Commodity Summaries 2026 (2025 estimates). Only countries the USGS lists separately are shown, so small producers are missing. Platinum group metals use platinum output. Five of the monitor's 18 minerals have no card: for nickel, tungsten and zinc the USGS lists none of the monitored countries separately, for germanium it publishes no production figures by country, and uranium is not in its summaries. Measure counts are from this monitor. The industries each mineral feeds are background reference on typical end uses, not taken from the press coverage.</p>
 ```
 
 ## Policy against supply
@@ -30,7 +30,7 @@ description: "How much of the world's supply of each critical mineral 15 African
 <p class="meta">Select a square to see its measures, or a mineral in the key to pick it out. Both scales are stretched at the low end, where most squares sit, so that small suppliers can be told apart. Square sizes grow with each tenfold rise in tonnage, because bauxite is mined in hundreds of millions of tonnes and tantalum in hundreds; platinum group metals use platinum output. Production: USGS Mineral Commodity Summaries 2026.</p>
 ```
 
-## Market weight
+## Export controls
 
 ```{=html}
 <p class="sub">Each export control in the monitor is placed by the country's share of world mine production of the mineral it restricts.</p>

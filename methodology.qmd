@@ -50,7 +50,7 @@ description: "How the monitor collects press and official sources, what counts a
 ## Classification
 
 ```{=html}
-<p class="sub">Every measure is classified five ways. Select a heading to open its definitions.</p>
+<p class="sub">Every measure is classified in the seven ways below; the last applies to export controls only. Select a heading to open its definitions.</p>
 <details class="mgroup" open>
 <summary><b>Policy areas and instruments</b><span>The lever being pulled</span></summary>
 <div class="mbody">
@@ -67,6 +67,13 @@ description: "How the monitor collects press and official sources, what counts a
 </div>
 </details>
 <details class="mgroup">
+<summary><b>Level</b><span>Who acts</span></summary>
+<div class="mbody">
+<p>Each measure is filed under the level of government that takes the action. Almost all are national; the few others are provinces and states acting for themselves, and countries acting together.</p>
+<div class="scroll" id="vLevel"></div>
+</div>
+</details>
+<details class="mgroup">
 <summary><b>Cooperation</b><span>Alone or with partners</span></summary>
 <div class="mbody">
 <p>Each measure is marked by whether the government acts alone or with others. The mark is derived from the partner countries named in the reports, so it follows the reporting: a partner the press did not name is not counted. When both an African and a non-African partner are named, the measure counts as with African partners. A company owned in another African country does not make a measure cooperation: only governments, state bodies and regional institutions do.</p>
@@ -78,6 +85,13 @@ description: "How the monitor collects press and official sources, what counts a
 <div class="mbody">
 <p>Each measure is placed at the stage of the mineral value chain it acts on or is meant to build, from the mine to the factory. The stage is the one the measure targets, not the one the affected companies sit in: a ban on exporting raw lithium ore that is meant to bring processing home counts as Midstream. A measure that targets no single stage, such as a mining code, is filed under Whole chain. An AI model read each title and summary to assign the stage; it is a judgement, and measures with a thin summary default to Whole chain.</p>
 <div class="scroll" id="vChain"></div>
+</div>
+</details>
+<details class="mgroup">
+<summary><b>Policy goals</b><span>What the measure is meant to achieve</span></summary>
+<div class="mbody">
+<p>Each measure carries the goals the reports give for it, chosen from a fixed list of nine. A measure can have several goals, so the counts add up to more than the number of measures. Goals are the loosest of the classifications: a report rarely states a goal outright, so the AI model infers it from how the measure is described.</p>
+<div class="scroll" id="vGoals"></div>
 </div>
 </details>
 <details class="mgroup">
@@ -99,11 +113,11 @@ description: "How the monitor collects press and official sources, what counts a
 ## Sources
 
 ::: {.prose}
-**Period.** Articles dated from January 2023 onwards. Coverage from 2026 onwards is the fullest: it uses news search and outlet archives. For 2023 to 2025 the news search returns almost nothing, so those years rest on outlet archives alone and show fewer measures than there were. Every press article that passed screening has been read in full. Articles longer than 3,000 characters were at first read from their opening only; in December 2026 those 429 articles were read again in full, along with 215 that had not been read at all. A measure is listed under every year in which a source reported it, and its stage is the latest one reported.
+**Period.** Articles dated from January 2023 onwards. Coverage from 2026 onwards is the fullest: it uses news search and outlet archives. For 2023 to 2025 the news search returns almost nothing, so those years rest on outlet archives alone and show fewer measures than there were. A measure is listed under every year in which a source reported it, and its stage is the latest one reported.
 
 **Press.** Fifteen countries are covered: the DRC, Zambia, South Africa, Zimbabwe, Namibia, Guinea, Ghana, Mali, Tanzania, Mozambique, Madagascar, Nigeria, Morocco, Gabon and Botswana. Articles come from the GDELT news index, Bing News search in English, French and Portuguese, and the search feeds of national and trade outlets, including Lusaka Times, Zambia Monitor, Mines.cd, Copperbelt Katanga Mining, Mining.com, Mining Weekly, Actualite.cd and Desk Eco.
 
-**Official sources.** Publications dated from January 2026 onwards are collected from government and state-company websites in all 15 countries. A measure is marked "Official source" when at least one of its sources is one of these publications. The mark means the body published on the measure, not that the legal text was checked in an official gazette. Thirty of the longer publications were read from their opening 3,000 or 9,000 characters only. <span id="vSourceMix"></span>
+**Official sources.** Publications dated from January 2026 onwards are collected from government and state-company websites in all 15 countries. A measure is marked "Official source" when at least one of its sources is one of these publications. The mark means the body published on the measure, not that the legal text was checked in an official gazette. <span id="vSourceMix"></span>
 
 The bodies read are:
 
@@ -124,6 +138,8 @@ The bodies read are:
 - **Madagascar:** OMNIS, the state agency for strategic resources, and the mining cadastre office.
 
 **Official coverage is uneven.** A website is read only if it publishes dated items that can be collected automatically. Ghana, Guinea, Nigeria and Tanzania each gave more than 60 relevant publications; Madagascar, South Africa, Zimbabwe and Namibia fewer than ten each. A low share of measures with an official source therefore says more about a country's websites than about its government. In Namibia and Madagascar the publications collected reported no measure, so no measure there carries an official source. Botswana's only usable site stopped responding partway through collection, so its official coverage is partial.
+
+**How much of each source was read.** Every press article that passed screening has been read in full. Articles longer than 3,000 characters were at first read from their opening only; in December 2026 those 429 articles were read again in full, along with 215 that had not been read at all. Thirty of the longer official publications were read from their opening 3,000 or 9,000 characters only.
 
 **Not yet covered.** Official gazettes and parliaments are not read directly in most countries, so decrees, orders and statutory instruments enter only when a ministry or the press reports them. In the DRC the Ministry of Mines, ARECOMS and the Journal Officiel have no usable feed, nor do Zambia's Government Gazette and Parliament. The mining ministries of Mali, Namibia and Botswana and several other sites could not be collected, some because they block automated reading.
 

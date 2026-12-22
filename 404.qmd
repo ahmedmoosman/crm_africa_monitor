@@ -1,0 +1,13 @@
+---
+pagetitle: "Page not found"
+---
+
+```{=html}
+<div class="hero small">
+  <div class="kicker">Page not found</div>
+  <h1>This page does not exist</h1>
+  <p>The address may be mistyped, or the page may have moved. A measure that was merged into another one also loses its old address.</p>
+  <p><a class="more" href="index.html">Go to the Overview →</a></p>
+  <p><a href="measures.html">Browse all measures</a> · <a href="methodology.html">How the monitor works</a></p>
+</div>
+```

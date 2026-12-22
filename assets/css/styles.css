@@ -817,3 +817,8 @@ table.mx .rn,.swipe{display:none}
   .navbar .navbar-brand{white-space:normal;overflow:visible;text-overflow:clip}
   .navbar .navbar-title{display:block;white-space:normal;font-size:15.5px;line-height:1.15}
 }
+/* a link for keyboard users to jump past the menu; it shows only when focused */
+.skip{position:absolute;left:8px;top:-80px;z-index:2000;padding:10px 14px;border-radius:var(--r);background:var(--surface);color:var(--ink)!important;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.skip:focus{top:8px}
+/* Compare: the sentence above the columns */
+.clead{margin:22px 0 14px}
