@@ -98,11 +98,11 @@ pagetitle: "Methodology · Africa Critical Minerals Policy Monitor"
 ## Sources
 
 ::: {.prose}
-**Period.** Articles dated January 2023 to December 2026. The 2026 coverage is the fullest: it uses news search and outlet archives. For 2023 to 2025 the news search returns almost nothing, so those years rest on outlet archives alone, and at most 25 articles per country per year were read. Earlier years therefore show fewer measures than there were. A measure is listed under every year in which a source reported it, and its stage is the latest one reported.
+**Period.** Articles dated from January 2023 onwards. Coverage from 2026 onwards is the fullest: it uses news search and outlet archives. For 2023 to 2025 the news search returns almost nothing, so those years rest on outlet archives alone, and at most 25 articles per country per year were read. Earlier years therefore show fewer measures than there were. A measure is listed under every year in which a source reported it, and its stage is the latest one reported.
 
 **Press.** Fifteen countries are covered: the DRC, Zambia, South Africa, Zimbabwe, Namibia, Guinea, Ghana, Mali, Tanzania, Mozambique, Madagascar, Nigeria, Morocco, Gabon and Botswana. Articles come from the GDELT news index, Bing News search in English, French and Portuguese, and the search feeds of national and trade outlets, including Lusaka Times, Zambia Monitor, Mines.cd, Copperbelt Katanga Mining, Mining.com, Mining Weekly, Actualite.cd and Desk Eco.
 
-**Official sources.** Publications from 2026 only are collected from government and state-company websites in all 15 countries. A measure is marked "Official source" when at least one of its sources is one of these publications. The mark means the body published on the measure, not that the legal text was checked in an official gazette. <span id="vSourceMix"></span>
+**Official sources.** Publications dated from January 2026 onwards are collected from government and state-company websites in all 15 countries. A measure is marked "Official source" when at least one of its sources is one of these publications. The mark means the body published on the measure, not that the legal text was checked in an official gazette. <span id="vSourceMix"></span>
 
 The bodies read are:
 
