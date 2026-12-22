@@ -873,22 +873,21 @@ svg.ribbons{display:block;max-width:100%;height:auto;margin:6px auto 14px;overfl
   .ribbons .rbl,.ribbons .rbl.in,.ribbons .rbd{font-size:11.5px}
 }
 
-/* compare: measures by the year first reported, solid for in effect and hatched for not yet */
-.sy,.sykey{--sth:color-mix(in srgb,var(--st3) 66%,transparent)}
-.syr{display:grid;grid-template-columns:36px 1fr 92px;gap:10px;align-items:center;font-size:14px;padding:5px 6px;margin:0 -6px;border-radius:var(--r);transition:background-color .2s}
+/* compare: measures by the year first reported, drawn like the other rows: solid for in effect, faint lines for not yet */
+.sy,.sykey{--syl:color-mix(in srgb,var(--data) 58%,transparent);--syf:color-mix(in srgb,var(--data) 13%,transparent)}
+.syr{display:grid;grid-template-columns:36px 1fr 92px;gap:10px;align-items:center;font-size:14px;padding:4px 6px;margin:0 -6px;border-radius:var(--r);transition:background-color .2s}
 .syr:hover{background:var(--wash)}
 .syy{font:600 13px var(--head);font-variant-numeric:tabular-nums}
-.syt{border-left:1px solid var(--axis);padding:1px 0;min-width:0}
-.syb{display:flex;gap:2px;height:16px;min-width:4px}
+.syt{height:12px;background:var(--zero);border-radius:2px;overflow:hidden;min-width:0}
+.syb{display:flex;gap:2px;height:100%;min-width:3px;border-radius:2px;overflow:hidden}
 .syb i{display:block;min-width:1px}
-.syb i:last-child{border-radius:0 4px 4px 0}
-.syb .s,.sykey .s{background:var(--st3)}
-.syb .h,.sykey .h{background:repeating-linear-gradient(135deg,var(--sth) 0 1.6px,transparent 1.6px 5.5px);box-shadow:inset 0 0 0 1px var(--sth)}
+.syb .s,.sykey .s{background:var(--data)}
+.syb .h,.sykey .h{background:repeating-linear-gradient(135deg,var(--syl) 0 1.4px,transparent 1.4px 5px),var(--syf)}
 .syb .o,.sykey .o{background:var(--axis)}
 .syr em{font-style:normal;text-align:right;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .syr em small{font-size:11.5px;opacity:.85}
 .sykey{display:flex;flex-direction:column;gap:5px;margin-top:10px;color:var(--ink)}
 .sykey span{display:flex;align-items:center;gap:7px}
-.sykey i{flex:0 0 14px;height:14px;border-radius:2px}
+.sykey i{flex:0 0 14px;height:12px;border-radius:2px}
 .sysub{display:block;margin-top:8px}
 @media (max-width:700px){.sykey{flex-direction:row;flex-wrap:wrap;gap:6px 16px}.syr{grid-template-columns:40px 1fr 96px}}

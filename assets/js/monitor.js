@@ -702,17 +702,16 @@
       const yearOf = m => m.first_reported.slice(0, 4);
       const stageRows = r => { const out = r.filter(m => !STEP[m.status]).length;
         return share([...STAGES.filter(s => STEP[s]).map(s => [s, r.filter(m => m.status === s).length]), ["Reversed, lapsed or unclear", out]], r.length); };
-      // first reported, year by year: one bar per year, as long as that year's share of the country's measures (the same scale in
-      // every column), solid for the part now in effect and hatched for the part that is not; counts sit beside the bars, not in them
+      // first reported, year by year: one bar per year, as long as that year's share of the country's measures on the same track as
+      // the other rows, solid for the part now in effect and faint lines for the part that is not; counts sit beside the bars
       const inForce = STAGES.find(s => STEP[s] === 3);
       const yrs = r => YEARS.map(y => { const g = r.filter(m => yearOf(m) === y), a = g.filter(m => m.status === inForce).length, o = g.filter(m => !STEP[m.status]).length;
         return { y, n: g.length, a, o, b: g.length - a - o }; });
-      const syMax = Math.max(.01, ...cols.flatMap(({ r }) => yrs(r).map(d => (r.length ? d.n / r.length : 0))));
       const anyOut = cols.some(({ r }) => r.some(m => !STEP[m.status]));
       const byYear = (r, k) => { const ds = yrs(r), tot = r.length, nm = esc(NAMES[k]);
         const say = d => `${d.y}: ${d.n} of ${tot} first reported, ${d.a} in effect, ${d.b} not yet${d.o ? `, ${d.o} reversed, lapsed or unclear` : ""}`;
         return `<div class="sy" role="img" aria-label="${nm}, measures by the year first reported. ${ds.map(say).join(". ")}.">${ds.map(d => `<div class="syr" data-tip="${nm}, ${say(d)}">
-          <span class="syy">${d.y}</span><div class="syt">${!d.n ? "" : `<div class="syb" style="width:${(d.n / tot / syMax * 100).toFixed(1)}%">${
+          <span class="syy">${d.y}</span><div class="syt">${!d.n ? "" : `<div class="syb" style="width:${(d.n / tot * 100).toFixed(1)}%">${
             d.a ? `<i class="s" style="flex:${d.a} 1 0"></i>` : ""}${d.b ? `<i class="h" style="flex:${d.b} 1 0"></i>` : ""}${d.o ? `<i class="o" style="flex:${d.o} 1 0"></i>` : ""}</div>`}</div>
           <em>${pct(d.n, tot)}% <small>${d.n ? `${d.a} of ${d.n}` : "–"}</small></em></div>`).join("")}</div>`; };
       const byYearNote = `The year each measure appeared, and how far it has got<span class="sykey"><span><i class="s"></i>In effect</span><span><i class="h"></i>Not yet in effect</span>${
