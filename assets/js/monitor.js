@@ -702,6 +702,21 @@
       const yearOf = m => m.first_reported.slice(0, 4);
       const stageRows = r => { const out = r.filter(m => !STEP[m.status]).length;
         return share([...STAGES.filter(s => STEP[s]).map(s => [s, r.filter(m => m.status === s).length]), ["Reversed, lapsed or unclear", out]], r.length); };
+      // first reported, year by year: one bar per year, as tall as that year's share of the country's measures (the same scale in
+      // every column), solid for the part now in effect and hatched for the part that is not; counts sit under the years, not in the bars
+      const inForce = STAGES.find(s => STEP[s] === 3);
+      const yrs = r => YEARS.map(y => { const g = r.filter(m => yearOf(m) === y), a = g.filter(m => m.status === inForce).length, o = g.filter(m => !STEP[m.status]).length;
+        return { y, n: g.length, a, o, b: g.length - a - o }; });
+      const syMax = Math.max(.01, ...cols.flatMap(({ r }) => yrs(r).map(d => (r.length ? d.n / r.length : 0))));
+      const anyOut = cols.some(({ r }) => r.some(m => !STEP[m.status]));
+      const byYear = (r, k) => { const ds = yrs(r), tot = r.length, nm = esc(NAMES[k]);
+        const say = d => `${d.y}: ${d.n} of ${tot} first reported, ${d.a} in effect, ${d.b} not yet${d.o ? `, ${d.o} reversed, lapsed or unclear` : ""}`;
+        return `<div class="sy" role="img" aria-label="${nm}, measures by the year first reported. ${ds.map(say).join(". ")}.">
+          <div class="syplot">${ds.map(d => `<div class="syc" data-tip="${nm}, ${say(d)}"><span class="syv">${pct(d.n, tot)}%</span>${!d.n ? "" :
+            `<div class="syb" style="height:calc((100% - 20px) * ${(d.n / tot / syMax).toFixed(4)})">${d.o ? `<i class="o" style="flex:${d.o} 1 0"></i>` : ""}${d.b ? `<i class="h" style="flex:${d.b} 1 0"></i>` : ""}${d.a ? `<i class="s" style="flex:${d.a} 1 0"></i>` : ""}</div>`}</div>`).join("")}</div>
+          <div class="syx">${ds.map(d => `<span><b>${d.y}</b>${d.n ? `<small>${d.a} of ${d.n}</small>` : "<small>–</small>"}</span>`).join("")}</div></div>`; };
+      const byYearNote = `The year each measure appeared, and how far it has got<span class="sykey"><span><i class="s"></i>In effect</span><span><i class="h"></i>Not yet in effect</span>${
+        anyOut ? '<span><i class="o"></i>Reversed, lapsed or unclear</span>' : ""}</span><span class="sysub">Under each year: measures in effect, of those first reported.</span>`;
       const controls = r => { const w = r.filter(m => m.weight); return !w.length ? '<p class="meta">No export controls.</p>' :
         `<div class="csub"><b>${w.length}</b> export control${w.length > 1 ? "s" : ""}</div>` + share(WEIGHTS.map(b => [b, w.filter(m => m.weight.band === b).length]), w.length); };
       const period = state.year || (YEARS.length > 1 ? YEARS[0] + "–" + YEARS[YEARS.length - 1] : YEARS[0]);
@@ -725,7 +740,7 @@
           ${spare ? '<button type="button" class="addbtn caddcell">+ Add a country</button>' : ""}</div>` +
         row("Measures", "", r => `<span class="cnum">${r.length}</span><span class="meta"> from ${plural(sourcesOf(r), "source")}</span>`) +
         row("Evidence", "How well the measures are sourced", r => share([["One source only", r.filter(m => m.articles.length === 1).length], ["With an official source", r.filter(m => m.official).length]], r.length)) +
-        (state.year || YEARS.length < 2 ? "" : row("First reported", "The year each measure appeared", fixed(YEARS, yearOf))) +
+        (state.year || YEARS.length < 2 ? "" : row("First reported", byYearNote, byYear)) +
         row("Stage", "How far measures have got", stageRows) +
         row("Policy area", "The lever being pulled", fixed(AREAS, m => m.area)) +
         row("Value chain", "The stage the measure acts on", fixed(CHAINS, m => m.chain)) +

@@ -872,3 +872,26 @@ svg.ribbons{display:block;max-width:100%;height:auto;margin:6px auto 14px;overfl
   .ct b.tnm{display:none}.ct b.tcd{display:block}
   .ribbons .rbl,.ribbons .rbl.in,.ribbons .rbd{font-size:11.5px}
 }
+
+/* compare: measures by the year first reported, solid for in effect and hatched for not yet */
+.sy,.sykey{--sth:color-mix(in srgb,var(--st3) 66%,transparent)}
+.sy{max-width:340px}
+.syplot{display:flex;gap:8px;height:150px;align-items:flex-end;border-bottom:1px solid var(--axis)}
+.syc{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-radius:6px 6px 0 0;transition:background-color .2s}
+.syc:hover{background:var(--wash)}
+.syv{font:600 12.5px/20px var(--head);color:var(--ink);font-variant-numeric:tabular-nums}
+.syb{width:100%;max-width:48px;min-height:4px;display:flex;flex-direction:column;gap:2px}
+.syb i{display:block;min-height:1px}
+.syb i:first-child{border-radius:4px 4px 0 0}
+.syb .s,.sykey .s{background:var(--st3)}
+.syb .h,.sykey .h{background:repeating-linear-gradient(135deg,var(--sth) 0 1.6px,transparent 1.6px 5.5px);box-shadow:inset 0 0 0 1px var(--sth)}
+.syb .o,.sykey .o{background:var(--axis)}
+.syx{display:flex;gap:8px;padding-top:5px}
+.syx span{flex:1 1 0;min-width:0;text-align:center;font-size:12.5px;line-height:1.3}
+.syx b{display:block;font-weight:600;font-family:var(--head)}
+.syx small{display:block;font-size:11.5px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sykey{display:flex;flex-direction:column;gap:5px;margin-top:10px;color:var(--ink)}
+.sykey span{display:flex;align-items:center;gap:7px}
+.sykey i{flex:0 0 14px;height:14px;border-radius:2px}
+.sysub{display:block;margin-top:8px}
+@media (max-width:700px){.sykey{flex-direction:row;flex-wrap:wrap;gap:6px 16px}.sy{max-width:none}}
