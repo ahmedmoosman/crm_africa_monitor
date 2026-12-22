@@ -6,12 +6,21 @@
 :root{
   --page:#f6f5f3; --surface:#ffffff; --ink:#1c1917; --ink2:#5f5a55; --line:#e4e1dc; --axis:#c9c4bd; --zero:#ebe8e3; --tag:#f0ede8;
   --brand:#755441; --wash:rgba(117,84,65,.07); --data:#9a4f24; --top:#17717d;
+  /* chart colours, one meaning each (checked with the palette validator in both themes):
+     brown (--data) = how many measures; teal, pale to dark = stage; brown, pale to dark = supplier weight; grey, blue, gold = cooperation */
+  --st1:#84bebf; --st2:#44908f; --st3:#0b4f52; --st1t:#041a1c; --st2t:#041a1c; --st3t:#fff;
+  --w2:#cf9b7a; --w1:#a85f33; --w0:#63300f; --w2t:#2a1307; --w1t:#fff; --w0t:#fff;
+  --co0:#c9c4bd; --co1:#3f6fb5; --co2:#dba12c;
   --r:4px; --ease:cubic-bezier(.16,1,.3,1);
   --head:"Ubuntu","Ubuntu Sans",system-ui,sans-serif;
 }
 body.quarto-dark{
   --page:#121110; --surface:#1c1a18; --ink:#f0ece7; --ink2:#a39c94; --line:#33302c; --axis:#4d4843; --zero:#282522; --tag:#2b2825;
   --brand:#c9a58f; --wash:rgba(201,165,143,.1); --data:#cf8944; --top:#4fb3c0;
+  /* on a dark page the scales run the other way: brighter is further along, or heavier */
+  --st1:#2b6567; --st2:#4f9c9d; --st3:#a6dcdd; --st1t:#fff; --st2t:#041a1c; --st3t:#041a1c;
+  --w2:#74482b; --w1:#b77a4c; --w0:#f0c7a6; --w2t:#fff; --w1t:#2a1307; --w0t:#2a1307;
+  --co0:#5f5a55; --co1:#6a9be0; --co2:#c9932f;
 }
 
 /* ---------- base ---------- */
@@ -168,8 +177,6 @@ a.bar:hover .bar-l{text-decoration:underline 1px}
 .tyear .xl{gap:3px;padding:6px 5px 0}
 .tyear .col{max-width:none}
 .tyear .col span{white-space:nowrap;font-weight:600}
-.col.peak i{background:var(--top)}
-.col.peak span{color:var(--top)}
 .col.part i,.lg.part{background:repeating-linear-gradient(135deg,var(--data) 0 3px,color-mix(in srgb,var(--data) 45%,var(--surface)) 3px 6px)}
 .tylab{display:flex;align-items:baseline;gap:8px;padding:8px 6px 0;font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden}
 .tylab b{font:700 15px var(--head);color:var(--ink)}
@@ -189,7 +196,9 @@ table.heat tr.on th.r a{font-weight:700}
 table.heat tr.dim td{opacity:.35}
 table.heat td{padding:0;border:0}
 .hc{display:block;height:30px;min-width:34px;border-radius:6px;transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
-.hc.top,.lg.top{background:var(--top)}
+/* a country's leading mineral keeps its strength colour and wears a ring */
+.hc.top{box-shadow:inset 0 0 0 2.5px var(--ink),inset 0 0 0 4px var(--surface)}
+.lg.top{background:color-mix(in srgb,var(--data) 60%,var(--surface));box-shadow:inset 0 0 0 2px var(--ink)}
 .hc.none,.lg.none{background:repeating-linear-gradient(135deg,var(--zero) 0 4px,var(--axis) 4px 5px)}
 a.hc:hover{transform:scale(1.1);box-shadow:0 0 0 2px var(--ink);position:relative;z-index:3}
 .hlegend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:12px;color:var(--ink2);margin-top:14px}
@@ -211,7 +220,7 @@ a.hc:hover{transform:scale(1.1);box-shadow:0 0 0 2px var(--ink);position:relativ
 button.ct{cursor:pointer}
 button.ct:hover{transform:scale(1.07);box-shadow:0 0 0 2px var(--ink);position:relative;z-index:3}
 button.ct.on{box-shadow:0 0 0 2.5px var(--ink)}
-button.ct:focus-visible{outline:2px solid var(--top);outline-offset:2px}
+button.ct:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 /* mineral by industry matrix */
 table.mx{border-collapse:collapse;width:100%;font-size:13px;margin:0}
 table.mx th{font-weight:600;color:var(--ink2);padding:6px 2px;text-align:center;border:0}
@@ -245,7 +254,7 @@ table.mx .tot{text-align:right;color:var(--ink2);white-space:nowrap}
 .stage.unknown{border-style:dashed;color:var(--ink2);font-weight:400}
 .pips{display:inline-flex;gap:2px}
 .pips i{width:8px;height:8px;border-radius:2px;background:var(--zero);border:1px solid var(--axis)}
-.pips i.on{background:var(--data);border-color:var(--data)}
+.pips i.on{background:var(--st3);border-color:var(--st3)}
 .detail{display:none;margin-top:16px;padding-top:16px;border-top:1px solid var(--line);font-size:15px;max-width:860px}
 .m.open .detail{display:block}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 24px;margin:14px 0}
@@ -373,14 +382,15 @@ table.vt .num{text-align:right;font-variant-numeric:tabular-nums;padding-right:0
 
 /* cooperation panel */
 .cooplead{font:400 19px/1.4 var(--head);color:var(--ink);margin:2px 0 16px;max-width:760px}
-.cooplead b{font-weight:700;color:var(--top)}
+.cooplead b{font-weight:700;color:var(--brand)}
 .coopbar{display:flex;gap:2px;height:34px;border-radius:6px;overflow:hidden}
 .coopbar.thin{height:14px;border-radius:4px;flex:1;min-width:0}
 .cs{min-width:3px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;text-decoration:none;transition:filter .2s}
 .cs:hover{filter:brightness(1.15);color:#fff}
-.c0{background:color-mix(in srgb,var(--ink) 42%,var(--surface))}
-.c1{background:var(--top)}
-.c2{background:var(--data)}
+/* cooperation: a pale neutral for acting alone, blue and gold for the two kinds of partner */
+.c0{background:var(--co0)}
+.c1{background:var(--co1)}
+.c2{background:var(--co2)}
 .coopkeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 26px}
 .coopkey{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s var(--ease),box-shadow .2s}
 .coopkey:hover{border-color:var(--ink);transform:translateY(-2px);box-shadow:0 6px 16px rgba(40,25,15,.08);color:var(--ink)}
@@ -396,10 +406,12 @@ table.vt .num{text-align:right;font-variant-numeric:tabular-nums;padding-right:0
 .cr-n{flex:0 0 26px;text-align:right;color:var(--ink2);font-size:13px;font-variant-numeric:tabular-nums}
 @media (max-width:700px){.coopkeys{grid-template-columns:1fr}.coopby{grid-template-columns:1fr}.ck-num{font-size:28px}}
 /* market weight */
-.tag.weight{background:var(--top);color:#fff;font-weight:600}
-.w0{background:var(--top);color:#fff}
-.w1{background:color-mix(in srgb,var(--top) 55%,var(--surface));color:var(--ink)}
-.w2{background:var(--data);color:#fff}
+/* supplier weight: the brown scale, darker is heavier (brighter on a dark page) */
+.tag.weight{background:var(--w0);color:var(--w0t);font-weight:600}
+.tag.weight.w1{background:var(--w1);color:var(--w1t)}
+.w0,.cs.w0:hover{background:var(--w0);color:var(--w0t)}
+.w1,.cs.w1:hover{background:var(--w1);color:var(--w1t)}
+.w2,.cs.w2:hover{background:var(--w2);color:var(--w2t)}
 .w3{background:color-mix(in srgb,var(--ink) 30%,var(--surface));color:#fff}
 .cs.w1:hover{color:var(--ink)}
 .coopkeys.four{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -496,21 +508,18 @@ svg.flow{display:block;width:100%;min-width:640px;height:auto}
 /* policy goals: circles on a shelf */
 svg.goals{display:block;width:100%;min-width:720px;height:auto}
 .goals .gshelf{stroke:var(--ink);stroke-width:1.5}
-.goals .go{fill:#e6cfc0}
-.goals .gi{fill:#9a4f24}
 .goals .gb{cursor:pointer}
 .goals .gb:hover .go{fill:#d9b9a4}
 .goals .gnum{font:700 17px var(--head);fill:var(--ink)}
 .goals .glab{font-size:12.5px;fill:var(--ink2)}
 .gkey{display:inline-flex;align-items:center;gap:6px;margin-right:14px}
 .gkey i{width:11px;height:11px;border-radius:50%;display:inline-block}
-.gkey i.go{background:#e6cfc0}.gkey i.gi{background:#9a4f24}
 .goals .gn2{font-weight:400;font-size:13px;fill:var(--ink2)}
 
 /* stages: one tick per measure, a panel per country */
 .ticks{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
 .tkhead{font:700 20px var(--head);margin:0 0 8px}
-.tkhead b{color:#9a4f24}
+.tkflag{font-weight:600;color:var(--ink);border:1px solid var(--axis);border-radius:3px;padding:0 5px;margin-left:4px;font-size:11.5px;white-space:nowrap}
 .tkkey{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-bottom:18px}
 .tkkey span{display:inline-flex;align-items:center;gap:6px}
 .tkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px 28px}
@@ -518,15 +527,16 @@ svg.goals{display:block;width:100%;min-width:720px;height:auto}
 .tkname:hover{text-decoration:underline;text-underline-offset:3px}
 .tkp .meta{display:block;font-size:12.5px;margin-bottom:6px}
 .tkrow{display:flex;flex-wrap:wrap;gap:3px}
-.tk{display:inline-block;width:7px;height:20px;border-radius:2px;background:#0b4f52;transition:transform .12s}
-.tk.s2{background:#5aa5a6}.tk.s1{background:#bfdcdc}
+.tk{display:inline-block;width:7px;height:20px;border-radius:2px;background:var(--st3);transition:transform .12s}
+.tk.s2{background:var(--st2)}.tk.s1{background:var(--st1)}
 .tk.s0{background:transparent;box-shadow:inset 0 0 0 1px #9aa}
-.pp .tk,.tk.pp{background:#7c3a17}.pp .tk.s2{background:#cf8a63}.pp .tk.s1{background:#efd3c2}
-.pp .tk.s0{background:transparent}
 .tkrow a.tk:hover{transform:scaleY(1.35)}
 
 /* stages: split bar in the tick shades */
-.cs.st3{background:#0b4f52}.cs.st2{background:#5aa5a6}.cs.st1{background:#bfdcdc;color:var(--ink)}
+/* stage: the teal scale, wherever a stage is drawn */
+.cs.st3,.cs.st3:hover{background:var(--st3);color:var(--st3t)}
+.cs.st2,.cs.st2:hover{background:var(--st2);color:var(--st2t)}
+.cs.st1,.cs.st1:hover{background:var(--st1);color:var(--st1t)}
 .cs.st1:hover{color:var(--ink)}
 #stages .ck-name i.tk{width:7px;height:16px}
 #stages .ck-num small,#bCoop .ck-num small{font:400 15px var(--head);color:var(--ink2)}
@@ -676,7 +686,7 @@ a.cg-head:hover{text-decoration:underline;text-underline-offset:3px}
 #scatter svg{max-width:none}
 #scatter .scpanel .axis{stroke:#8d908a;stroke-width:1}
 #scatter .scpanel .tick{fill:#b9bbb6;font-size:12px}
-#scatter .axname{font:700 12px var(--head);letter-spacing:.08em;text-transform:uppercase;fill:#f2a36b}
+#scatter .axname{font:700 12px var(--head);letter-spacing:.08em;text-transform:uppercase;fill:var(--ink2)}
 #scatter .dot{fill-opacity:.62;stroke:#fff;stroke-opacity:.85;stroke-width:1.2;transition:opacity .2s,fill-opacity .2s,stroke-width .2s}
 #scatter .dot:hover,#scatter .dot:focus{fill-opacity:.95;stroke:#fff;stroke-width:2.2;outline:0}
 #scatter .dsym{font:700 10px var(--head);fill:#fff;pointer-events:none}
@@ -694,7 +704,6 @@ a.cg-head:hover{text-decoration:underline;text-underline-offset:3px}
 .scsub{color:var(--ink2)}
 #scatter .scpanel .axis{stroke:var(--ink2)}
 #scatter .scpanel .tick{fill:var(--ink2)}
-#scatter .axname{fill:#9a4f24}
 #scatter .dot{fill-opacity:.6;stroke:var(--ink);stroke-opacity:.55;stroke-width:1}
 #scatter .dot:hover,#scatter .dot:focus{fill-opacity:.95;stroke:var(--ink);stroke-opacity:1;stroke-width:2}
 #scatter .dsym{fill:var(--ink)}
@@ -706,14 +715,13 @@ a.cg-head:hover{text-decoration:underline;text-underline-offset:3px}
 .lvpanel .lvn{font-weight:400;color:var(--ink2);font-size:.8em}
 svg.lvstrip{display:block;max-width:100%;height:auto;margin:10px auto 0}
 .lvstrip .lvzone{opacity:.1}
-.lvstrip .lvzone.z0{fill:var(--top);opacity:.14}.lvstrip .lvzone.z1{fill:var(--top);opacity:.07}.lvstrip .lvzone.z2{fill:var(--data);opacity:.07}
+.lvstrip .lvzone.z0{fill:var(--w0);opacity:.1}.lvstrip .lvzone.z1{fill:var(--w1);opacity:.08}.lvstrip .lvzone.z2{fill:var(--w2);opacity:.12}
 .lvstrip .axname{font:700 11.5px var(--head);letter-spacing:.08em;text-transform:uppercase;fill:var(--ink2)}
-.lvstrip .axname.z0{fill:var(--top)}.lvstrip .axname.z2{fill:var(--data)}
 .lvstrip .lvline{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 4}
 .lvstrip .axis{stroke:var(--ink2);stroke-width:1}
 .lvstrip .tick{fill:var(--ink2);font-size:12px}
 .lvstrip .lvsq{stroke:var(--surface);stroke-width:1;cursor:pointer;transition:transform .12s;transform-box:fill-box;transform-origin:center}
-.lvstrip .lvsq.w0{fill:var(--top)}.lvstrip .lvsq.w1{fill:color-mix(in srgb,var(--top) 55%,var(--surface))}.lvstrip .lvsq.w2{fill:var(--data)}
+.lvstrip .lvsq.w0{fill:var(--w0)}.lvstrip .lvsq.w1{fill:var(--w1)}.lvstrip .lvsq.w2{fill:var(--w2)}
 .lvstrip .lvsq:hover,.lvstrip .lvsq:focus{transform:scale(1.3);outline:0;stroke:var(--ink)}
 .lvstrip .lvtag{pointer-events:none}
 .lvstrip .lvtag rect{fill:var(--surface);stroke:var(--line)}
@@ -778,10 +786,6 @@ svg.lvstrip{display:block;max-width:100%;height:auto;margin:10px auto 0}
   .mgroup .mbody{padding:12px}
 }
 /* ---------- December 2026 review ---------- */
-/* stage bar: dark figures on the two paler segments, in both themes (white on mid-teal was 2.9:1) */
-.cs.st2,.cs.st2:hover,.cs.st1,.cs.st1:hover{color:#0a2f31}
-/* dark theme: the supplier tag sits on a light teal, so its text is dark */
-body.quarto-dark .tag.weight{color:#08282c}
 /* a measure's sources beyond the first five fold away */
 .srcs:not(.all) li.xs{display:none}
 .allsrc{font-size:14px;margin:2px 0 4px}
@@ -822,3 +826,67 @@ table.mx .rn,.swipe{display:none}
 .skip:focus{top:8px}
 /* Compare: the sentence above the columns */
 .clead{margin:22px 0 14px}
+
+/* levers: one row per policy area, its share overall and in each year */
+.pa-grid{display:grid;gap:2px;margin:6px 0 8px}
+.pa-row{display:grid;grid-template-columns:190px minmax(170px,1.5fr) repeat(var(--yrs),minmax(72px,1fr));gap:6px 20px;align-items:center;padding:9px 8px;margin:0 -8px;border-radius:8px;transition:background .15s}
+.pa-grid.one .pa-row{grid-template-columns:190px minmax(0,1fr)}
+.pa-row:not(.pa-head):hover{background:var(--tag)}
+.pa-head{font-size:12px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.07em;border-bottom:2px solid var(--ink);border-radius:0;padding-top:0;padding-bottom:7px}
+.pa-head small{font-weight:400;letter-spacing:0}
+.pa-over{padding-top:0;padding-bottom:2px}
+.pa-over:hover{background:none}
+.pa-span{grid-column:3/-1;font-size:12px;color:var(--ink2);border-bottom:1px solid var(--line);padding-bottom:3px}
+.pa-name{font:700 15px var(--head);color:var(--ink);text-decoration:none}
+.pa-name:hover{text-decoration:underline;color:var(--ink)}
+.pa-all,.pa-yr{display:flex;align-items:center;gap:8px;min-width:0;color:var(--ink);text-decoration:none}
+.pa-all:hover{color:var(--ink)}
+.pa-bar{flex:1;min-width:0;height:14px;display:block}
+.pa-bar b{display:block;height:100%;min-width:2px;background:var(--data);border-radius:0 4px 4px 0}
+.pa-bar.yr{height:9px}
+.pa-bar.yr b{background:color-mix(in srgb,var(--data) 70%,var(--surface))}
+.pa-all em{flex:0 0 80px;font:700 16px var(--head);white-space:nowrap}
+.pa-all em small{font-weight:400;font-size:13px;color:var(--ink2)}
+.pa-yr em{flex:0 0 32px;font-style:normal;font-size:13px;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.pa-yr:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:3px}
+.pa-yr.thin,.pa-head .thin{opacity:.5}
+.pa-row .achips{grid-column:2/-1}
+
+/* policy goals: ranked bars, the part in effect in the stage colour */
+.gbars{display:grid;gap:2px;margin:6px 0 6px}
+.gbar{display:grid;grid-template-columns:190px minmax(0,1fr) 88px 96px;align-items:center;gap:4px 14px;padding:8px;margin:0 -8px;border-radius:8px;color:var(--ink);text-decoration:none;transition:background .15s}
+.gbar:hover{background:var(--tag);color:var(--ink)}
+.gname{font:700 15px var(--head)}
+.gtrack{display:flex;gap:2px;height:14px;min-width:0}
+.gtrack i{display:block;height:100%;min-width:2px}
+.gtrack i:last-child{border-radius:0 4px 4px 0}
+.gon,.gkey i.gon{background:var(--st3)}
+.goff,.gkey i.goff{background:var(--axis)}
+.gkey i{border-radius:3px}
+.gval{font:700 16px var(--head);white-space:nowrap}
+.gval small{font-weight:400;font-size:13px;color:var(--ink2)}
+.geff{font-size:13px;color:var(--ink2);white-space:nowrap}
+
+/* supply chart: one colour; the mineral chosen in the key is picked out by dimming the rest */
+#scatter .dot{fill:var(--data)}
+.sckey b{font:700 11px var(--head);color:var(--ink2);min-width:14px;text-align:center}
+.sckey{padding-left:10px}
+
+/* map tiles carry the country's name; on a phone the tile is too small, so the code stays */
+.tilemap{grid-template-columns:repeat(6,minmax(0,78px))}
+.ct b.tnm{font:600 10.5px/1.15 var(--head);text-align:center;padding:0 2px}
+.ct b.tcd{display:none}
+
+@media (max-width:700px){
+  .pa-head,.pa-over{display:none}
+  .pa-row,.pa-grid.one .pa-row{grid-template-columns:repeat(var(--yrs),minmax(0,1fr));gap:6px 12px;padding:12px 8px;border-top:1px solid var(--line);border-radius:0}
+  .pa-name,.pa-all,.pa-row .achips{grid-column:1/-1}
+  .pa-yr{flex-direction:column;align-items:stretch;gap:3px}
+  .pa-yr::before{content:attr(data-y);font-size:11px;color:var(--ink2)}
+  .pa-yr em{flex:none;text-align:left}
+  .pa-yr .pa-bar{flex:none;width:100%}
+  .gbar{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:10px 8px}
+  .gname{grid-column:1/-1}
+  .geff{grid-column:1/-1}
+  .ct b.tnm{display:none}.ct b.tcd{display:block}
+}

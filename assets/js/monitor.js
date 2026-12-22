@@ -9,9 +9,6 @@
   /* ---------- data and vocabulary ---------- */
   const M = DATA.measures;
   const V = DATA.vocab;
-  let leversDraw = null, leversW = 0;           // the levers stream is drawn at its card's width, so it is redrawn when that changes
-  if (window.ResizeObserver && document.getElementById("levers")) new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width);
-    if (leversDraw && leversW && Math.abs(w - leversW) > 8) { leversW = w; leversDraw(); } else if (!leversW) leversW = w; }).observe(document.getElementById("levers"));
   const NAMES = DATA.countries;                 // countries with at least one measure
   const ALL_NAMES = DATA.all_countries;         // every monitored country
   const CODES = Object.keys(NAMES);
@@ -137,7 +134,7 @@
       <div class="m-top"><span class="m-ctry">${esc(NAMES[m.country])}</span><span class="m-area">${esc(m.area)} · ${esc(m.instrument)}</span>
         ${m.official ? '<span class="official" data-tip="At least one source is a government or state-company publication">✓ Official source</span>' : ""}</div>
       <h3>${esc(m.title)}</h3>
-      <div class="m-tags">${stageMark(m.status)}${w && (w.band === "Dominant supplier" || w.band === "Large supplier") ? `<span class="tag weight" data-tip="${esc(`${w.share}% of world ${w.mineral.toLowerCase()} mined. ${DESC[w.band] || ""}`)}">${esc(w.band)}</span>` : ""}${m.minerals.map(x => `<span class="tag"><b>${sym(x)}</b>${esc(x)}</span>`).join("")}</div>
+      <div class="m-tags">${stageMark(m.status)}${w && (w.band === "Dominant supplier" || w.band === "Large supplier") ? `<span class="tag weight w${WEIGHTS.indexOf(w.band)}" data-tip="${esc(`${w.share}% of world ${w.mineral.toLowerCase()} mined. ${DESC[w.band] || ""}`)}">${esc(w.band)}</span>` : ""}${m.minerals.map(x => `<span class="tag"><b>${sym(x)}</b>${esc(x)}</span>`).join("")}</div>
       <div class="m-foot">${plural(m.articles.length, "source")} · first reported ${fmtDate(m.first_reported)}</div>
       <div class="detail"><p>${esc(m.summary)}</p><dl class="facts">${facts}</dl><h4>Sources</h4><ul class="srcs">${srcs}</ul>${folded ? `<button type="button" class="textbtn allsrc" aria-expanded="false" data-label="Show all ${m.articles.length} sources">Show all ${m.articles.length} sources</button>` : ""}
         <p class="m-link"><span>Measure ${m.id}</span><button type="button" class="textbtn copylink">Copy link to this measure</button></p></div>
@@ -231,10 +228,10 @@
       const tiles = Object.entries(TILES).filter(([k]) => ALL_NAMES[k]).map(([k, [col, row]]) => {
         const v = n[k] || 0, strength = Math.round(22 + 78 * Math.sqrt(v / max));
         const pos = `grid-column:${col};grid-row:${row}`;
-        if (!v) return `<span class="ct none" style="${pos}" data-tip="${esc(ALL_NAMES[k])}: no measures found"><b>${k}</b><small>–</small></span>`;
+        if (!v) return `<span class="ct none" style="${pos}" data-tip="${esc(ALL_NAMES[k])}: no measures found"><b class="tnm">${esc(ALL_NAMES[k])}</b><b class="tcd">${k}</b><small>–</small></span>`;
         return `<button type="button" class="ct${c === k ? " on" : ""}${strength > 62 ? " dark" : ""}" data-k="${k}" aria-pressed="${c === k}"
           style="${pos};background:color-mix(in srgb,var(--data) ${strength}%,var(--surface))"
-          data-tip="${esc(ALL_NAMES[k])}: ${plural(v, "measure")}"><b>${k}</b><small>${v}</small></button>`;
+          data-tip="${esc(ALL_NAMES[k])}: ${plural(v, "measure")}"><b class="tnm">${esc(ALL_NAMES[k])}</b><b class="tcd">${k}</b><small>${v}</small></button>`;
       }).join("");
       const what = onOverview && state.mineral ? (state.mineral === "Sector-wide" ? "sector-wide measures" : state.mineral.toLowerCase() + " measures") : "measures";
       $("heat").innerHTML = `<div class="tilemap">${tiles}</div>
@@ -243,7 +240,7 @@
       $("heat").querySelectorAll("button.ct").forEach(b => { b.onclick = () => {
         state.country = c === b.dataset.k ? "" : b.dataset.k; remember(state.country); render(); }; });
     } else if ($("heat")) {
-      // country by mineral; each country's leading mineral is picked out in the accent colour
+      // country by mineral; each country's leading mineral is picked out with a dark ring and keeps its strength colour
       const cols = [...minerals.filter(x => x !== "Sector-wide").slice(0, 8), "Sector-wide"], cell = {};
       let max = 1;
       P.forEach(m => m.minerals.forEach(x => { const k = m.country + "|" + x; cell[k] = (cell[k] || 0) + 1; max = Math.max(max, cell[k]); }));
@@ -259,7 +256,7 @@
           const strength = Math.round(22 + 78 * Math.sqrt(v / max));
           return `<td><a class="hc${top ? " top" : ""}" href="${link({ country: k, mineral: x })}" aria-label="${esc(NAMES[k])}, ${esc(x)}: ${plural(v, "measure")}"
             data-tip="${esc(NAMES[k])} · ${esc(x)}: ${plural(v, "measure")}${top ? " (its most targeted mineral)" : ""}"
-            ${top ? "" : `style="background:color-mix(in srgb,var(--data) ${strength}%,var(--surface))"`}></a></td>`;
+            style="background:color-mix(in srgb,var(--data) ${strength}%,var(--surface))"></a></td>`;
         }).join("");
         return `<tr class="${c === k ? "on" : c ? "dim" : ""}"><th class="r"><a href="${link({ country: k, mineral: "" })}">${esc(NAMES[k])}</a></th>${tds}</tr>`;
       }).join("");
@@ -269,71 +266,33 @@
         <p class="meta">Counted from measures reported ${state.year ? "in " + state.year : YEARS.length > 1 ? "from " + YEARS[0] + " to " + YEARS[YEARS.length - 1] : "in " + YEARS[0]}. "Sector-wide" holds measures that apply to all mining. Point at a cell for its number; select it to read the measures.</p>`;
     }
 
-    if ($("levers")) { const drawLevers = () => {
-      // a stream: measures first reported per quarter (per month within one year), one smoothed band per policy area,
-      // centred on a middle line; bands are named inside where thick enough, and the legend underneath lists the instruments
-      const HUE = ["#00999c", "#d9a441", "#9a4f24", "#3f6fb5", "#7a9a2e", "#c2557e"];
-      const months = DATA.stats.months.filter(mo => !state.year || mo.startsWith(state.year));
-      const oneYear = new Set(months.map(mo => mo.slice(0, 4))).size < 2;
-      const slot = mo => oneYear ? mo : mo.slice(0, 4) + "-Q" + Math.ceil(+mo.slice(5) / 3);
-      const slots = [...new Set(months.map(slot))];
-      const totals = AREAS.map(a => rows.filter(m => m.area === a).length), total = rows.length;
-      const grid = AREAS.map(a => slots.map(sl => rows.filter(m => m.area === a && slot(m.first_reported.slice(0, 7)) === sl).length));
-      grid.forEach(g => g.forEach((v, j) => { if (j) g[j] += g[j - 1]; }));          // running totals: the stream widens as measures accumulate
-      const stackTop = slots.map((_, j) => grid.reduce((t, g) => t + g[j], 0)), max = Math.max(1, ...stackTop);
-      // drawn at the card's own width, so text keeps its size on a phone instead of shrinking with the picture
-      const W = Math.max(300, ($("levers").clientWidth || 1000) - 42), small = W < 600;
-      const H = Math.round(Math.min(380, Math.max(250, W * .42))), L = 6, R = W - 6, T = 40, B = 30, n = slots.length, mid = (T + H - B) / 2, k = (H - B - T) * .96 / max;
-      const X = j => L + (n > 1 ? j / (n - 1) : .5) * (R - L), Y = v => mid - v * k;
-      const curve = pts => pts.map(([x, y], j) => { if (!j) return `${x.toFixed(1)} ${y.toFixed(1)}`; const [px, py] = pts[j - 1], mx = ((px + x) / 2).toFixed(1);
-        return `C${mx} ${py.toFixed(1)} ${mx} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }).join("");
-      let base = stackTop.map(t => -t / 2);
-      const bands = AREAS.map((a, i) => { const lo = base, hi = base.map((v, j) => v + grid[i][j]); base = hi;
-        return { a, i, lo, hi, d: "M" + curve(hi.map((v, j) => [X(j), Y(v)])) + "L" + curve(lo.map((v, j) => [X(j), Y(v)]).reverse()) + "Z" }; });
-      const order = [...bands].reverse();                                    // legend runs top to bottom, like the stack
-      const lead = AREAS[totals.indexOf(Math.max(...totals))], li = AREAS.indexOf(lead);
-      const years = [...new Set(slots.map(sl => sl.slice(0, 4)))], unit = max >= 200 ? 100 : max >= 80 ? 50 : max >= 40 ? 20 : max >= 12 ? 10 : max >= 6 ? 5 : 1;
-      // a name inside each band, at its thickest point, when the band is thick enough to hold it
-      // a name and share inside each band at its right end, where the band is its full size
-      const names = bands.map(b => {
-        // the label must sit wholly inside the band: thick enough at every slot it covers, at the height of its middle slot
-        const fit = text => { const w = text.length * (small ? 6.3 : 7), x0 = R - 10 - w, j0 = Math.max(0, Math.floor((x0 - L) / (R - L) * (n - 1)));
-          const jm = Math.round((j0 + n - 1) / 2), y = Y((b.lo[jm] + b.hi[jm]) / 2);
-          for (let q = j0; q < n; q++) if (Y(b.hi[q]) > y - 8 || Y(b.lo[q]) < y + 8) return "";
-          return `<text class="ain" x="${R - 10}" y="${(y + 4.5).toFixed(1)}" text-anchor="end">${esc(text)}</text>`; };
-        return fit(`${b.a} · ${pct(totals[b.i], total)}%`) || fit(b.a) || fit(`${pct(totals[b.i], total)}%`); }).join("");
-      const j26 = slots.indexOf("2026-Q1"), cov = !oneYear && j26 > 0;
+    if ($("levers")) {
+      // one row per policy area: its share of all measures, then its share of the measures first reported in each year.
+      // Shares, not counts, because the later years are covered by far more sources. Every bar wears the one data colour.
+      const total = rows.length, yearOf = m => m.first_reported.slice(0, 4), THIN = 10;
+      const years = state.year ? [] : [...new Set(DATA.stats.months.map(mo => mo.slice(0, 4)))];
+      const perYear = Object.fromEntries(years.map(y => [y, rows.filter(m => yearOf(m) === y)]));
+      const areas = AREAS.map(a => ({ a, n: rows.filter(m => m.area === a).length })).sort((x, y) => y.n - x.n);
+      const cell = (a, y) => perYear[y].filter(m => m.area === a).length;
+      // one scale for every bar, so lengths can be compared across areas and across years
+      const top = Math.max(1, ...areas.map(x => pct(x.n, total)), ...years.flatMap(y => areas.map(x => pct(cell(x.a, y), perYear[y].length))));
+      const bar = (share, cls) => `<i class="pa-bar${cls || ""}"><b style="width:${(share / top * 100).toFixed(1)}%"></b></i>`;
       $("levers").innerHTML = !total ? '<p class="meta">No measures in this selection.</p>' : `
-        <p class="cooplead"><b>${esc(lead)}</b> is the lever pulled most: ${pct(totals[li], total)}% of measures.</p>
-        <svg class="areas" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Running total of measures over time, by policy area">
-          <defs><linearGradient id="afade" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".1" stop-color="#fff" stop-opacity="1"/></linearGradient>
-            <mask id="amask"><rect x="0" y="0" width="${W}" height="${H}" fill="url(#afade)"/></mask></defs>
-          ${oneYear ? slots.map((sl, j) => (small && j % 2) ? "" : `<text x="${X(j)}" y="${H - 8}" text-anchor="middle" class="ttick">${new Date(sl + "-15").toLocaleString("en", { month: "short" })}</text>`).join("")
-            : years.map(y => { const j = slots.indexOf(y + "-Q1"); return j < 0 ? "" : `<line x1="${X(j)}" x2="${X(j)}" y1="${T}" y2="${H - B + 4}" class="agrid"/><text x="${X(j) + 6}" y="${H - 8}" class="tyr">${y}</text>`; }).join("")}
-          ${cov ? `<path class="acov" d="M${L + 2} ${T - 12} V${T - 18} H${X(j26) - 6} V${T - 12}"/>
-            <text class="tnote" x="${small ? L : (L + X(j26)) / 2}" y="${T - 24}" text-anchor="${small ? "start" : "middle"}">Fewer sources before 2026, so growth looks slower</text>` : ""}
-          <g mask="url(#amask)">${bands.map(b => `<path d="${b.d}" style="fill:${HUE[b.i]}" class="aband" data-i="${b.i}" data-go="${link({ area: b.a, country: c })}"
-            data-tip="${esc(b.a)}: ${pct(totals[b.i], total)}% [${plural(totals[b.i], "measure")}]. ${esc(DESC[b.a] || "")}"/>`).join("")}</g>
-          ${names}
-          <g class="ascale"><line x1="${L + 4}" x2="${L + 4}" y1="${H - B - 4}" y2="${(H - B - 4 - unit * k).toFixed(1)}"/>
-            <text x="${L + 12}" y="${H - B - 6}" class="ttick">${plural(unit, "measure")}</text></g>
-        </svg>
-        <div class="alist">${order.map(b => `<div class="arow" data-i="${b.i}"><a class="aname" href="${link({ area: b.a, country: c })}" data-tip="${esc(DESC[b.a] || "")}"><i style="background:${HUE[b.i]}"></i>${esc(b.a)}</a>
-          <span class="anum">${pct(totals[b.i], total)}% <small>[${totals[b.i]}]</small></span>
-          <span class="achips">${V.instruments.filter(x => x.area === b.a).map(x => { const q = rows.filter(m => m.instrument === x.name).length;
-            return `<a class="tag" href="${link({ instrument: x.name, country: c })}" data-tip="${esc(x.desc)}">${esc(x.name)} <small>[${q}]</small></a>`; }).join("")}</span></div>`).join("")}</div>
-        <p class="meta anote">The stream widens as measures are reported, so its right edge is the total; each colour is a policy area. Point at a row below to pick out its band; select a band or a name to read the measures.</p>`;
-      const svg = $("levers").querySelector("svg");
-      if (svg) {
-        // plain click handlers: Quarto's navigation script cannot handle links inside an SVG
-        svg.querySelectorAll("[data-go]").forEach(el => { el.onclick = () => { location.href = el.dataset.go; }; });
-        $("levers").querySelectorAll(".arow").forEach(r => {
-          r.onmouseenter = () => { svg.classList.add("hl"); svg.querySelector(`.aband[data-i="${r.dataset.i}"]`).classList.add("on"); };
-          r.onmouseleave = () => { svg.classList.remove("hl"); svg.querySelectorAll(".aband.on").forEach(x => x.classList.remove("on")); };
-        });
-      }
-    };
-    drawLevers(); leversDraw = drawLevers; }
+        <p class="cooplead"><b>${esc(areas[0].a)}</b> is the lever pulled most: ${pct(areas[0].n, total)}% of measures.</p>
+        <div class="pa-grid${years.length ? "" : " one"}" style="--yrs:${Math.max(1, years.length)}" role="table" aria-label="Share of measures in each policy area, overall and by the year first reported">
+          ${years.length ? `<div class="pa-row pa-over" aria-hidden="true"><span></span><span></span><span class="pa-span">First reported in</span></div>` : ""}
+          <div class="pa-row pa-head" role="row"><span role="columnheader">Policy area</span><span role="columnheader">${state.year ? "Reported in " + state.year : "All years"} <small>[${total}]</small></span>
+            ${years.map(y => `<span role="columnheader"${perYear[y].length < THIN ? ' class="thin"' : ""}>${y} <small>[${perYear[y].length}]</small></span>`).join("")}</div>
+          ${areas.map(({ a, n }) => `<div class="pa-row" role="row">
+            <a class="pa-name" role="rowheader" href="${link({ area: a, country: c })}" data-tip="${esc(DESC[a] || "")}">${esc(a)}</a>
+            <a class="pa-all" role="cell" href="${link({ area: a, country: c })}" data-tip="${esc(a)}: ${pct(n, total)}% [${plural(n, "measure")}]"><em>${pct(n, total)}% <small>[${n}]</small></em>${bar(pct(n, total))}</a>
+            ${years.map(y => { const d = perYear[y].length, v = d ? cell(a, y) : 0, sh = pct(v, d);
+              return `<span class="pa-yr${d < THIN ? " thin" : ""}" role="cell" data-y="${y}" tabindex="0" data-tip="${esc(a)}, first reported in ${y}: ${d ? `${sh}% [${v} of ${plural(d, "measure")}]` : "no measures"}">${d ? `<em>${sh}%</em>` + bar(sh, " yr") : "<em>–</em>"}</span>`; }).join("")}
+            <span class="achips">${V.instruments.filter(x => x.area === a).map(x => { const q = rows.filter(m => m.instrument === x.name).length;
+              return `<a class="tag" href="${link({ instrument: x.name, country: c })}" data-tip="${esc(x.desc)}">${esc(x.name)} <small>[${q}]</small></a>`; }).join("")}</span></div>`).join("")}
+        </div>
+        <p class="meta anote">${years.length ? `A year's bar is the area's share of the measures first reported in that year, so the years can be compared although later ones are covered by far more sources. Each measure is counted once, in its first year; the "Reported in" filter also counts later coverage, so its totals are higher. ${years.some(y => perYear[y].length < THIN) ? `Years with fewer than ${THIN} measures are shown faint: one measure moves their shares a long way. ` : ""}` : ""}The tags are the instruments in each area. Select an area or an instrument to read the measures.</p>`;
+    }
 
     if ($("stages")) {
       const n = s => rows.filter(m => m.status === s).length;
@@ -357,10 +316,10 @@
       if (G.length > 1) $("stages").innerHTML += `<div class="ticks">
         <h3 class="tkhead">${!paper.length ? `In every ${what[0]}, at least half of the measures are in effect` : `In <b>${paper.length} of ${G.length}</b> ${what[1]}, fewer than half of the measures are in effect`}</h3>
         <p class="meta tkkey">One tick per measure <span><i class="tk s3"></i>In effect</span><span><i class="tk s2"></i>Decided</span><span><i class="tk s1"></i>Proposed</span><span><i class="tk s0"></i>Outside the cycle</span>
-          <span><i class="tk s3 pp"></i>${c ? "Areas" : "Countries"} in brown: fewer than half in effect</span></p>
+</p>
         <div class="tkgrid">${G.map(k => { const l = [...groups[k]].sort((a, b) => (STEP[b.status] || 0) - (STEP[a.status] || 0)), n = live(l);
-          return `<div class="tkp${paper.includes(k) ? " pp" : ""}"><a class="tkname" href="${link(c ? { area: k, country: c } : { country: k })}">${esc(c ? k : NAMES[k])}</a>
-            <span class="meta">${pct(n, l.length)}% in effect [${n} of ${l.length}]</span>
+          return `<div class="tkp${paper.includes(k) ? " low" : ""}"><a class="tkname" href="${link(c ? { area: k, country: c } : { country: k })}">${esc(c ? k : NAMES[k])}</a>
+            <span class="meta">${pct(n, l.length)}% in effect [${n} of ${l.length}]${paper.includes(k) ? ' <b class="tkflag">under half</b>' : ""}</span>
             <div class="tkrow">${l.map(m => `<a class="tk s${STEP[m.status] || 0}" href="${link({ q: m.title, country: m.country, year: "", mineral: "" })}" data-tip="${esc(m.title)} · ${esc(m.status)}" aria-label="${esc(m.title)}"></a>`).join("")}</div></div>`; }).join("")}</div></div>`;
     }
 
@@ -479,24 +438,17 @@
         <p class="meta anote">A thicker ribbon means more measures. Percentages are shares of the ${plural(np, "measure")} that name a foreign partner; a measure can name several partners, so they can add to more than 100%. Only the top ${Math.min(8, P.length)} partners are drawn. Select a ribbon to read its measures.</p>`;
     }
     if ($("bGoal")) {
-      // circles on a shelf: the outer circle is every measure with the goal, the inner one those already in effect
+      // ranked bars: a bar is the measures with the goal, and its dark part those already in effect, in the stage colour
       const g = {}, e = {}; rows.forEach(m => (m.goals || []).forEach(x => { g[x] = (g[x] || 0) + 1; if (m.status === "In effect") e[x] = (e[x] || 0) + 1; }));
-      const K = Object.keys(g).sort((x, y) => g[y] - g[x]), W = 1000, SLOT = 84, GAP = 14;
-      const need = s => K.reduce((t, x) => t + Math.max(2 * Math.sqrt(g[x]) * s, SLOT), 0) + GAP * (K.length - 1);
-      let s = 6.2; while (s > 1 && need(s) > W - 40) s -= .1;
-      const rmax = K.length ? Math.sqrt(g[K[0]]) * s : 0, base = 2 * rmax + 20, H = base + 78; let x = (W - need(s)) / 2;
-      const two = t => { const w = t.split(" "); if (w.length < 2) return [t]; let best = 1, d = 1e9; for (let i = 1; i < w.length; i++) { const dd = Math.abs(w.slice(0, i).join(" ").length - w.slice(i).join(" ").length); if (dd < d) { d = dd; best = i; } } return [w.slice(0, best).join(" "), w.slice(best).join(" ")]; };
+      const K = Object.keys(g).sort((x, y) => g[y] - g[x]), max = K.length ? g[K[0]] : 1, what = Object.fromEntries((V.goals || []).map(x => [x.name, x.desc]));
       $("bGoal").innerHTML = !K.length ? '<p class="meta">No goals are reported in this selection.</p>' : `
         <p class="cooplead"><b>${esc(K[0])}</b> is the most common goal: ${pct(g[K[0]], rows.length)}% of measures.</p>
-        <div class="scroll"><svg class="goals" viewBox="0 0 ${W} ${H}" role="img" aria-label="Policy goals by number of measures">
-          <line class="gshelf" x1="20" x2="${W - 20}" y1="${base}" y2="${base}"/>
-          ${K.map(key => { const r = Math.sqrt(g[key]) * s, ri = Math.sqrt(e[key] || 0) * s, w = Math.max(2 * r, SLOT), cx = x + w / 2; x += w + GAP;
-            return `<g class="gb" data-go="${link({ q: key, country: c })}" data-tip="${esc(key)}: ${pct(g[key], rows.length)}% [${plural(g[key], "measure")}], ${e[key] || 0} in effect">
-              <circle class="go" cx="${cx.toFixed(1)}" cy="${(base - r).toFixed(1)}" r="${r.toFixed(1)}"/><circle class="gi" cx="${cx.toFixed(1)}" cy="${(base - ri).toFixed(1)}" r="${ri.toFixed(1)}"/>
-              <text class="gnum" x="${cx.toFixed(1)}" y="${base + 26}" text-anchor="middle">${pct(g[key], rows.length)}% <tspan class="gn2">[${g[key]}]</tspan></text>
-              ${two(key).map((t, i) => `<text class="glab" x="${cx.toFixed(1)}" y="${base + 44 + i * 15}" text-anchor="middle">${esc(t)}</text>`).join("")}</g>`; }).join("")}
-        </svg></div>
-        <p class="meta anote"><span class="gkey"><i class="go"></i>Measures with the goal</span><span class="gkey"><i class="gi"></i>Of which in effect</span> A bigger circle means more measures. Select a circle to read them.</p>`;
+        <div class="gbars">${K.map(key => { const n = g[key], on = e[key] || 0;
+          return `<a class="gbar" href="${link({ q: key, country: c })}" data-tip="${esc(key)}: ${pct(n, rows.length)}% [${plural(n, "measure")}], of which ${on} in effect.${what[key] ? " " + esc(what[key]) + "." : ""}">
+            <span class="gname">${esc(key)}</span>
+            <span class="gtrack">${on ? `<i class="gon" style="width:${(on / max * 100).toFixed(1)}%"></i>` : ""}${n > on ? `<i class="goff" style="width:${((n - on) / max * 100).toFixed(1)}%"></i>` : ""}</span>
+            <span class="gval">${pct(n, rows.length)}% <small>[${n}]</small></span><span class="geff">${pct(on, n)}% in effect</span></a>`; }).join("")}</div>
+        <p class="meta anote"><span class="gkey"><i class="gon"></i>In effect</span><span class="gkey"><i class="goff"></i>Not yet in effect, or ended</span> A bar's length is the number of measures with the goal. A measure can have several goals. Select a bar to read the measures.</p>`;
     }
 
     if ($("time")) {
@@ -777,12 +729,11 @@
     drawMarket();
 
     // scatter: share of world production against number of measures, one circle per country and mineral.
-    // Colour is the mineral; size is the tonnage mined, on a log scale because tonnages span seven orders of magnitude.
-    // Thirteen hues cannot all be told apart, so larger circles also carry the mineral's symbol and the key picks one mineral out.
-    const HUES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#8a5a33", "#0f6b7a", "#7b8794", "#8a9a00", "#a3236b"];
-    const DARK_TEXT = ["#f2a600", "#ee7fac", "#00b894", "#f47230"];
+    // Size is the tonnage mined, on a log scale because tonnages span seven orders of magnitude.
+    // Thirteen minerals are too many to tell apart by colour, so every square wears the one data colour: larger squares
+    // carry the mineral's symbol, and choosing a mineral in the key dims the rest.
     const TONNES = { t: 1, kt: 1e3, "kg platinum": 1e-3 };
-    const names = Object.keys(U), hue = x => HUES[names.indexOf(x) % HUES.length];
+    const names = Object.keys(U);
     const radius = t => 5 + Math.max(0, Math.min(1, (Math.log10(t) - 1) / 7.2)) * 15;
     const tons = t => (t >= 1e6 ? (t / 1e6).toFixed(t < 1e7 ? 1 : 0).replace(/\.0$/, "") + " Mt" : t >= 1e3 ? Math.round(t / 1e3).toLocaleString() + " kt" : Math.round(t).toLocaleString() + " t");
     const pts = [];
@@ -814,21 +765,21 @@
       if (!at) return ""; const [x, y] = at; boxes.push({ x, y, w, h });
       return `<g class="dlab" data-x="${esc(p.x)}"><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="3"/><text x="${(x + 7).toFixed(1)}" y="${(y + 12.8).toFixed(1)}">${esc(text)}</text></g>`; }).join("");
     $("scatter").innerHTML = `<div class="scpanel">
-      ${lead ? `<p class="schead"><b>${esc(ALL_NAMES[lead.k])}</b> mines <b>${fmtShare(lead.s)}</b> of the world's <b style="color:${hue(lead.x)}">${esc(lead.x.toLowerCase())}</b> and has ${plural(lead.n, "measure")} on it.</p>
+      ${lead ? `<p class="schead"><b>${esc(ALL_NAMES[lead.k])}</b> mines <b>${fmtShare(lead.s)}</b> of the world's <b>${esc(lead.x.toLowerCase())}</b> and has ${plural(lead.n, "measure")} on it.</p>
       <p class="scsub">Squares high and to the right are where a large supplier is also an active one.</p>` : ""}
-      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of world production against number of measures, one square per country and mineral, coloured by mineral and sized by tonnage">
+      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of world production against number of measures, one square per country and mineral, sized by tonnage">
       <text x="${small ? 0 : L - 40}" y="14" class="axname">Measures</text>
       <text x="${W - R}" y="${H - 6}" text-anchor="end" class="axname">${small ? "Share of world production" : "Share of world mine production"}</text>
       <line x1="${L}" x2="${L}" y1="${T - 8}" y2="${H - B}" class="axis"/><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" class="axis"/>
       ${yTicks.map(v => `<line x1="${L - 5}" x2="${L}" y1="${Y(v)}" y2="${Y(v)}" class="axis"/><text x="${L - 10}" y="${Y(v) + 4}" text-anchor="end" class="tick">${v}</text>`).join("")}
       ${xTicks.map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="${H - B}" y2="${H - B + 5}" class="axis"/><text x="${X(v)}" y="${H - B + 20}" text-anchor="middle" class="tick">${v}%</text>`).join("")}
-      ${pts.map(p => { const sd = side(p.t); return `<rect x="${(X(p.s) - sd / 2).toFixed(1)}" y="${(Y(p.n) - sd / 2).toFixed(1)}" width="${sd.toFixed(1)}" height="${sd.toFixed(1)}" rx="3" fill="${hue(p.x)}" class="dot" tabindex="0" data-x="${esc(p.x)}" data-go="${link({ country: p.k, mineral: p.x })}"
+      ${pts.map(p => { const sd = side(p.t); return `<rect x="${(X(p.s) - sd / 2).toFixed(1)}" y="${(Y(p.n) - sd / 2).toFixed(1)}" width="${sd.toFixed(1)}" height="${sd.toFixed(1)}" rx="3" class="dot" tabindex="0" data-x="${esc(p.x)}" data-go="${link({ country: p.k, mineral: p.x })}"
           data-tip="${esc(ALL_NAMES[p.k])} · ${esc(p.x)}: ${tons(p.t)} mined, ${fmtShare(p.s)} of world production, ${plural(p.n, "measure")}"/>
         ${inSym(p) ? `<text x="${X(p.s)}" y="${Y(p.n) + 3.8}" text-anchor="middle" class="dsym" data-x="${esc(p.x)}">${sym(p.x)}</text>` : ""}`; }).join("")}
       ${tags}</svg></div>
       <div class="sclegend">
         <div class="sckeys" role="group" aria-label="Minerals">${names.filter(x => pts.some(p => p.x === x)).map(x =>
-          `<button type="button" class="sckey" data-x="${esc(x)}" aria-pressed="false"><i style="background:${hue(x)}"></i>${esc(x)}</button>`).join("")}</div>
+          `<button type="button" class="sckey" data-x="${esc(x)}" aria-pressed="false"><b>${sym(x)}</b>${esc(x)}</button>`).join("")}</div>
         <div class="scsize"><span>Tonnes mined in 2025</span><svg viewBox="0 0 230 46" width="230" height="46" aria-hidden="true">
           ${sizes.map((t, i) => `<rect x="${[2, 62, 142][i]}" y="${(44 - side(t) - 1).toFixed(1)}" width="${side(t).toFixed(1)}" height="${side(t).toFixed(1)}" rx="3" class="szc"/><text x="${[2, 62, 142][i] + side(t) + 5}" y="42" class="tick">${tons(t)}</text>`).join("")}</svg></div>
       </div>`;
