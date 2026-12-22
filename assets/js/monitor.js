@@ -603,7 +603,13 @@
         const reveal = () => { const now = document.getElementById(target.id); if (now && location.hash === "#" + target.id) now.scrollIntoView({ block: "start" }); };
         reveal();
         if (document.readyState !== "complete") window.addEventListener("load", reveal, { once: true });
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(reveal); }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(reveal);
+        if (window.ResizeObserver) {                               // on phones the filters above keep wrapping for a moment: follow the card until the page settles or the reader moves
+          const ro = new ResizeObserver(reveal), stop = () => ro.disconnect();
+          ro.observe(document.body);
+          setTimeout(stop, 2500);
+          ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => window.addEventListener(e, stop, { once: true, passive: true }));
+        } }
       $("more").hidden = all.length <= state.shown;
       $("more").textContent = `Show more (${all.length - state.shown} left)`;
 
