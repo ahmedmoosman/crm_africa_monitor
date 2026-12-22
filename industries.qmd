@@ -1,5 +1,6 @@
 ---
-pagetitle: "Markets · Africa Critical Minerals Policy Monitor"
+pagetitle: "Markets"
+description: "How much of the world's supply of each critical mineral 15 African countries mine, where their governments are most active, and which industries depend on it."
 ---
 
 ```{=html}
@@ -26,7 +27,7 @@ pagetitle: "Markets · Africa Critical Minerals Policy Monitor"
 ```{=html}
 <p class="sub">One square per country and mineral. Colour is the mineral; size is the tonnage mined. Further right is a larger share of world production; higher is more reported measures.</p>
 <div id="scatter"></div>
-<p class="meta">Select a square to see its measures, or a mineral in the key to pick it out. Square sizes grow with each tenfold rise in tonnage, because bauxite is mined in hundreds of millions of tonnes and tantalum in hundreds; platinum group metals use platinum output. Production: USGS Mineral Commodity Summaries 2026.</p>
+<p class="meta">Select a square to see its measures, or a mineral in the key to pick it out. Both scales are stretched at the low end, where most squares sit, so that small suppliers can be told apart. Square sizes grow with each tenfold rise in tonnage, because bauxite is mined in hundreds of millions of tonnes and tantalum in hundreds; platinum group metals use platinum output. Production: USGS Mineral Commodity Summaries 2026.</p>
 ```
 
 ## Market weight
@@ -40,9 +41,10 @@ pagetitle: "Markets · Africa Critical Minerals Policy Monitor"
 ## By industry
 
 ```{=html}
-<p class="sub">Which mineral feeds which industry. A filled square means the mineral is a main input to that industry; the last column counts the measures touching any of those minerals.</p>
+<p class="sub">Which mineral feeds which industry. A filled square means the mineral is a main input to that industry; each row's number counts the measures touching any of those minerals.</p>
 <div class="toolbar" data-country-select style="margin-bottom:16px"></div>
 <div class="scroll" id="matrix"></div>
+<p class="meta swipe">Swipe sideways to see all the minerals.</p>
 <p class="meta" style="margin-top:16px">Industries are listed by number of measures. The links between minerals and industries are background reference on typical end uses. They are not taken from the press coverage.</p>
 ```
 

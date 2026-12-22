@@ -128,7 +128,9 @@
     const w = m.weight;
     const facts = [["Level", m.level], ["Bodies", m.bodies], ["Cooperation", m.cooperation], ["Value chain", CHAINS.includes(m.chain) ? m.chain : ""], ["Market weight", weightText(w)], ["Foreign partner", partnersOf(m).join(", ")], ["Value as reported", m.value], ["Goals", (m.goals || []).join(", ")]]
       .filter(f => f[1]).map(f => `<div><dt>${f[0]}</dt><dd>${esc(f[1])}</dd></div>`).join("");
-    const srcs = m.articles.map(a => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>
+    // a much-reported measure cites dozens of sources: the first five and any official one show, the rest fold away
+    const fold = m.articles.length > 6, hide = (a, i) => fold && i >= 5 && a.kind !== "official", folded = m.articles.filter(hide).length;
+    const srcs = m.articles.map((a, i) => `<li${hide(a, i) ? ' class="xs"' : ""}><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a>
         <span class="meta">${a.kind === "official" ? '<b class="offtag">Official</b> ' : ""}${esc(a.outlet)} · ${fmtDate(a.date)}</span>
         ${a.quote ? `<blockquote>${esc(a.quote)}</blockquote>` : ""}</li>`).join("");
     return `<article class="m" id="${m.id}" tabindex="0" role="button" aria-expanded="false">
@@ -137,7 +139,7 @@
       <h3>${esc(m.title)}</h3>
       <div class="m-tags">${stageMark(m.status)}${w && (w.band === "Dominant supplier" || w.band === "Large supplier") ? `<span class="tag weight" data-tip="${esc(`${w.share}% of world ${w.mineral.toLowerCase()} mined. ${DESC[w.band] || ""}`)}">${esc(w.band)}</span>` : ""}${m.minerals.map(x => `<span class="tag"><b>${sym(x)}</b>${esc(x)}</span>`).join("")}</div>
       <div class="m-foot">${plural(m.articles.length, "source")} · first reported ${fmtDate(m.first_reported)}</div>
-      <div class="detail"><p>${esc(m.summary)}</p><dl class="facts">${facts}</dl><h4>Sources</h4><ul class="srcs">${srcs}</ul>
+      <div class="detail"><p>${esc(m.summary)}</p><dl class="facts">${facts}</dl><h4>Sources</h4><ul class="srcs">${srcs}</ul>${folded ? `<button type="button" class="textbtn allsrc" aria-expanded="false" data-label="Show all ${m.articles.length} sources">Show all ${m.articles.length} sources</button>` : ""}
         <p class="m-link"><span>Measure ${m.id}</span><button type="button" class="textbtn copylink">Copy link to this measure</button></p></div>
     </article>`;
   }
@@ -160,6 +162,9 @@
       if (b) b.onclick = e => { e.stopPropagation();
         copyText(measureUrl(c.id)).then(() => { b.textContent = "Link copied"; setTimeout(() => { b.textContent = "Copy link to this measure"; }, 2000); },
           () => { b.textContent = measureUrl(c.id); }); };
+      const s = c.querySelector(".allsrc");
+      if (s) s.onclick = e => { e.stopPropagation(); const all = c.querySelector(".srcs").classList.toggle("all");
+        s.textContent = all ? "Show fewer sources" : s.dataset.label; s.setAttribute("aria-expanded", String(all)); };
       c.onclick = e => { if (!e.target.closest("a") && (!c.classList.contains("open") || e.target.closest("h3,.m-top"))) toggle(); };
       c.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target === c) { e.preventDefault(); toggle(); } };
     });
@@ -546,8 +551,8 @@
 
     if ($("matrix")) {
       const cols = Object.keys(MIN).filter(x => MIN[x].uses.length);
-      $("matrix").innerHTML = `<table class="mx"><tr><th></th>${cols.map(x => `<th data-tip="${esc(x)}">${sym(x)}</th>`).join("")}<th class="tot">Measures</th></tr>
-        ${SECTORS.map((s, i) => [s, i, rows.filter(m => feeds(m, i)).length]).sort((x, y) => y[2] - x[2]).map(([s, i, n]) => `<tr><th class="r"><a href="${link({ industry: i, country: c })}">${s}</a></th>
+      $("matrix").innerHTML = `<table class="mx"><tr><th class="r"><span class="rn">Industry · measures</span></th>${cols.map(x => `<th data-tip="${esc(x)}">${sym(x)}</th>`).join("")}<th class="tot">Measures</th></tr>
+        ${SECTORS.map((s, i) => [s, i, rows.filter(m => feeds(m, i)).length]).sort((x, y) => y[2] - x[2]).map(([s, i, n]) => `<tr><th class="r"><a href="${link({ industry: i, country: c })}">${s}</a><span class="rn">${n}</span></th>
           ${cols.map(x => { const on = MIN[x].uses.includes(i); return `<td><span class="pip${on ? "" : " off"}" data-tip="${esc(x)}${on ? " is a main input to " + s : ": not a main input"}"></span></td>`; }).join("")}
           <td class="tot">${n}</td></tr>`).join("")}</table>`;
     }
@@ -610,6 +615,7 @@
           setTimeout(stop, 2500);
           ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => window.addEventListener(e, stop, { once: true, passive: true }));
         } }
+      if ($("filtT")) { const on = FILTERS.filter(([, k]) => state[k]).length + (state.sector >= 0 ? 1 : 0); $("filtT").textContent = on ? `Filters · ${on} on` : "Filters"; }
       $("more").hidden = all.length <= state.shown;
       $("more").textContent = `Show more (${all.length - state.shown} left)`;
 
@@ -631,6 +637,8 @@
     if ($("moreF")) $("moreF").onclick = () => { const open = !document.querySelector(".filters").classList.contains("open");
       if (!open && (state.weight || state.sector >= 0)) { state.weight = ""; state.sector = -1; state.shown = 30; draw(); }
       moreFilters(open); };
+    // on phones the filters fold behind one button, so the list starts on the first screen
+    if ($("filtT")) $("filtT").onclick = () => { const show = document.querySelector(".filters").classList.toggle("show"); $("filtT").setAttribute("aria-expanded", String(show)); };
 
     FILTERS.forEach(([id, k]) => {
       if ($(id)) $(id).onchange = e => {
@@ -775,15 +783,21 @@
     const avail = ((document.querySelector(".tab-content") || document.body).clientWidth || 960) - 78;
     const W = Math.max(280, Math.min(900, avail)), small = W < 600, H = small ? Math.round(W * 1.15) : 500, L = small ? 34 : 52, B = 48, T = 34, R = small ? 10 : 26;
     const maxX = Math.max(10, ...pts.map(p => p.s)) * 1.08, topN = Math.max(5, ...pts.map(p => p.n)), maxY = topN * 1.15;
-    const X = v => L + v / maxX * (W - L - R), Y = v => H - B - v / maxY * (H - B - T);
-    const xTicks = [0, 20, 40, 60, 80].filter(v => v < maxX), yStep = topN <= 10 ? 2 : topN <= 25 ? 5 : topN <= 60 ? 10 : 20, yTicks = Array.from({ length: Math.floor(topN / yStep) }, (_, i) => (i + 1) * yStep);
+    // most squares sit under 10% of world supply and under 10 measures, so both scales are stretched at the low end
+    // (square root, as on the Market weight tab) to keep them apart
+    const X = v => L + Math.sqrt(v / maxX) * (W - L - R), Y = v => H - B - Math.sqrt(v / maxY) * (H - B - T);
+    const xTicks = [0, 2, 10, 30, 50, 80].filter(v => v < maxX), yTicks = [1, 5, 10, 20, 30, 50, 80].filter(v => v <= topN);
     const sizes = [100, 1e5, 1e8], side = t => radius(t) * (small ? 1.35 : 1.8), inSym = p => radius(p.t) >= 12 && sym(p.x).length <= 3;
     const lead = [...pts].sort((p, q) => q.s * q.n - p.s * p.n)[0];
+    const squares = pts.map(p => { const sd = side(p.t); return { p, x: X(p.s) - sd / 2, y: Y(p.n) - sd / 2, w: sd, h: sd }; });
     const boxes = [], tags = pts.filter(p => p.s > 8 || p.n >= topN * .4).sort((p, q) => q.s * q.n - p.s * p.n).slice(0, small ? 8 : 99).map(p => {
       const text = (ALL_NAMES[p.k] + (inSym(p) ? "" : " · " + sym(p.x))).toUpperCase(), w = text.length * 6.6 + 14, h = 18, sd = side(p.t);
-      const x = Math.min(Math.max(X(p.s) - sd / 2, L + 4), W - R - w), tries = [Y(p.n) - sd / 2 - h - 5, Y(p.n) + sd / 2 + 5];
-      const y = tries.find(yy => yy > 2 && yy + h < H - B - 3 && !boxes.some(o => x < o.x + o.w + 4 && o.x < x + w + 4 && yy < o.y + o.h + 3 && o.y < yy + h + 3));
-      if (y == null) return ""; boxes.push({ x, y, w, h });
+      const cx = X(p.s), cy = Y(p.n), xc = Math.min(Math.max(cx - sd / 2, L + 4), W - R - w);
+      // above, below, right, then left of its square; a label that would cover another label or another square is left out
+      const tries = [[xc, cy - sd / 2 - h - 5], [xc, cy + sd / 2 + 5], [cx + sd / 2 + 6, cy - h / 2], [cx - sd / 2 - 6 - w, cy - h / 2]];
+      const hits = (o, x, y, gap) => x < o.x + o.w + gap && o.x < x + w + gap && y < o.y + o.h + gap && o.y < y + h + gap;
+      const at = tries.find(([x, y]) => x >= L + 2 && x + w <= W - R + 2 && y > 2 && y + h < H - B - 3 && !boxes.some(o => hits(o, x, y, 3)) && !squares.some(o => o.p !== p && hits(o, x, y, 1)));
+      if (!at) return ""; const [x, y] = at; boxes.push({ x, y, w, h });
       return `<g class="dlab" data-x="${esc(p.x)}"><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="3"/><text x="${(x + 7).toFixed(1)}" y="${(y + 12.8).toFixed(1)}">${esc(text)}</text></g>`; }).join("");
     $("scatter").innerHTML = `<div class="scpanel">
       ${lead ? `<p class="schead"><b>${esc(ALL_NAMES[lead.k])}</b> mines <b>${fmtShare(lead.s)}</b> of the world's <b style="color:${hue(lead.x)}">${esc(lead.x.toLowerCase())}</b> and has ${plural(lead.n, "measure")} on it.</p>
@@ -840,17 +854,17 @@
     if ($("vInstruments")) $("vInstruments").innerHTML = `<table class="vt"><tr><th>Policy area</th><th>Instrument</th><th>What it covers</th><th class="num">Measures</th></tr>
       ${V.areas.map(a => { const list = V.instruments.filter(i => i.area === a.name);
         return list.map((i, j) => `<tr${j ? "" : ' class="first"'}>${j ? "" : `<th rowspan="${list.length}"><b>${esc(a.name)}</b><span>${esc(a.desc)}</span></th>`}
-          <td><a href="${link({ instrument: i.name })}">${esc(i.name)}</a></td><td>${esc(i.desc)}</td><td class="num">${M.filter(m => m.instrument === i.name).length}</td></tr>`).join(""); }).join("")}</table>`;
+          <td><a href="${link({ instrument: i.name })}">${esc(i.name)}</a></td><td>${esc(i.desc)}</td><td class="num" data-l="Measures">${M.filter(m => m.instrument === i.name).length}</td></tr>`).join(""); }).join("")}</table>`;
     if ($("vSourceMix")) { const n = k => M.filter(m => sourceType(m) === k).length;
       $("vSourceMix").textContent = `Of the ${M.length} measures, ${n("Press only")} rest on press reports alone, ${n("Official source only")} on an official publication alone, and ${n("Press and official source")} on both.`; }
     if ($("vStages")) $("vStages").innerHTML = `<table class="vt"><tr><th>Stage</th><th>Meaning</th><th class="num">Measures</th></tr>
-      ${V.stages.map(st => `<tr class="first"><td>${stageMark(st.name)}</td><td>${esc(st.desc)}</td><td class="num">${M.filter(m => m.status === st.name).length}</td></tr>`).join("")}</table>`;
+      ${V.stages.map(st => `<tr class="first"><td>${stageMark(st.name)}</td><td>${esc(st.desc)}</td><td class="num" data-l="Measures">${M.filter(m => m.status === st.name).length}</td></tr>`).join("")}</table>`;
     if ($("vChain")) $("vChain").innerHTML = `<table class="vt"><tr><th>Value chain</th><th>Meaning</th><th class="num">Measures</th></tr>
-      ${(V.chains || []).map(c => `<tr class="first"><td><a href="${link({ chain: c.name })}">${esc(c.name)}</a></td><td>${esc(c.desc)}</td><td class="num">${M.filter(m => m.chain === c.name).length}</td></tr>`).join("")}</table>`;
+      ${(V.chains || []).map(c => `<tr class="first"><td><a href="${link({ chain: c.name })}">${esc(c.name)}</a></td><td>${esc(c.desc)}</td><td class="num" data-l="Measures">${M.filter(m => m.chain === c.name).length}</td></tr>`).join("")}</table>`;
     if ($("vCoop")) $("vCoop").innerHTML = `<table class="vt"><tr><th>Cooperation</th><th>Meaning</th><th class="num">Measures</th></tr>
-      ${(V.cooperation || []).map(c => `<tr class="first"><td>${esc(c.name)}</td><td>${esc(c.desc)}</td><td class="num">${M.filter(m => m.cooperation === c.name).length}</td></tr>`).join("")}</table>`;
+      ${(V.cooperation || []).map(c => `<tr class="first"><td>${esc(c.name)}</td><td>${esc(c.desc)}</td><td class="num" data-l="Measures">${M.filter(m => m.cooperation === c.name).length}</td></tr>`).join("")}</table>`;
     if ($("vWeight")) $("vWeight").innerHTML = `<table class="vt"><tr><th>Market weight</th><th>Meaning</th><th class="num">Export controls</th></tr>
-      ${(V.weights || []).map(w => `<tr class="first"><td>${esc(w.name)}</td><td>${esc(w.desc)}</td><td class="num">${M.filter(m => m.weight && m.weight.band === w.name).length}</td></tr>`).join("")}</table>`;
+      ${(V.weights || []).map(w => `<tr class="first"><td>${esc(w.name)}</td><td>${esc(w.desc)}</td><td class="num" data-l="Export controls">${M.filter(m => m.weight && m.weight.band === w.name).length}</td></tr>`).join("")}</table>`;
     if ($("vMinerals")) $("vMinerals").innerHTML = Object.keys(MIN).map(x => `<a class="tag" href="${link({ mineral: x })}"><b>${sym(x)}</b>${esc(x)}</a>`).join("");
   }
 

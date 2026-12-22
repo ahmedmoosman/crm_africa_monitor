@@ -10,6 +10,9 @@ project:
 website:
   title: "Africa Critical Minerals Policy Monitor"
   search: false
+  description: "What governments in 15 African mining countries are doing about critical minerals: export controls, royalties, state stakes and partnerships, each with its sources."
+  open-graph: true
+  twitter-card: true
   favicon: assets/img/favicon.svg
   navbar:
     left:

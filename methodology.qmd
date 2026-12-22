@@ -1,5 +1,6 @@
 ---
-pagetitle: "Methodology · Africa Critical Minerals Policy Monitor"
+pagetitle: "Methodology"
+description: "How the monitor collects press and official sources, what counts as a measure, how measures are classified, and how to read the numbers."
 ---
 
 ```{=html}

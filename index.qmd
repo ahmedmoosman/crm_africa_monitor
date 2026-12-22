@@ -1,5 +1,6 @@
 ---
 pagetitle: "Africa Critical Minerals Policy Monitor"
+description: "What governments in 15 African mining countries are doing about critical minerals: export controls, royalties, state stakes and partnerships, each with its sources."
 ---
 
 ```{=html}

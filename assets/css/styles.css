@@ -777,3 +777,43 @@ svg.lvstrip{display:block;max-width:100%;height:auto;margin:10px auto 0}
   .mgroup summary{padding:12px}
   .mgroup .mbody{padding:12px}
 }
+/* ---------- December 2026 review ---------- */
+/* stage bar: dark figures on the two paler segments, in both themes (white on mid-teal was 2.9:1) */
+.cs.st2,.cs.st2:hover,.cs.st1,.cs.st1:hover{color:#0a2f31}
+/* dark theme: the supplier tag sits on a light teal, so its text is dark */
+body.quarto-dark .tag.weight{color:#08282c}
+/* a measure's sources beyond the first five fold away */
+.srcs:not(.all) li.xs{display:none}
+.allsrc{font-size:14px;margin:2px 0 4px}
+/* Measures on phones: one Filters button instead of ten stacked boxes */
+.filtbtn{display:none}
+table.mx .rn,.swipe{display:none}
+@media (max-width:700px){
+  .filters .ctl.search{flex:1 1 0;min-width:0}
+  .filtbtn{display:inline-flex;align-items:center;height:42px;padding:0 14px;border:1px solid var(--axis);border-radius:var(--r);background:var(--surface);color:var(--ink);font:600 15px var(--head);white-space:nowrap}
+  .filtbtn[aria-expanded=true]{border-color:var(--brand);color:var(--brand)}
+  .filters:not(.show) .ctl:not(.search),.filters:not(.show) #moreF{display:none}
+  .filters.show .ctl:not(.search){flex:1 1 100%;min-width:0;justify-content:space-between}
+  .filters.show .ctl:not(.search) select{flex:1;min-width:0;max-width:none;text-align:right;text-align-last:right}
+  /* By industry: the industry and its count stay put while the minerals scroll */
+  table.mx .tot{display:none}
+  table.mx .rn{display:inline-block;margin-left:8px;font-weight:400;color:var(--ink2);font-variant-numeric:tabular-nums}
+  table.mx th.r{position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:6px 0 6px -6px rgba(0,0,0,.18);white-space:normal;width:136px;min-width:136px;max-width:136px;padding-right:8px;line-height:1.25}
+  table.mx tr:first-child th.r .rn{margin-left:0;font-size:12px}
+  .swipe{display:block;margin-top:10px}
+  /* Methodology: each definition row becomes a block, so nothing is cut off */
+  table.vt,table.vt tbody,table.vt tr,table.vt th,table.vt td{display:block}
+  table.vt tr:first-child{display:none}
+  table.vt th,table.vt td{padding:2px 0}
+  table.vt tr{padding:8px 0}
+  table.vt tr.first{border-top:1px solid var(--line)}
+  table.vt tr.first>*{border-top:0}
+  table.vt th[rowspan]{margin-bottom:8px}
+  table.vt th[rowspan] span{max-width:none}
+  table.vt td:first-of-type{font-weight:600}
+  table.vt .num{text-align:left;font-size:13px;color:var(--ink2)}
+  table.vt .num::before{content:attr(data-l) ": "}
+  /* top bar: the full name on two lines instead of "Africa Critical ..." */
+  .navbar .navbar-brand{white-space:normal;overflow:visible;text-overflow:clip}
+  .navbar .navbar-title{display:block;white-space:normal;font-size:15.5px;line-height:1.15}
+}

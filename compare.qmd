@@ -1,5 +1,6 @@
 ---
-pagetitle: "Compare · Africa Critical Minerals Policy Monitor"
+pagetitle: "Compare"
+description: "Compare up to three African countries side by side: how many critical-minerals measures each has, at what stage, in which policy areas and with which partners."
 ---
 
 ```{=html}

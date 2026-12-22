@@ -1,5 +1,6 @@
 ---
-pagetitle: "Measures · Africa Critical Minerals Policy Monitor"
+pagetitle: "Measures"
+description: "Search and filter every critical-minerals policy measure in the monitor by country, mineral, policy area and stage, with the passages that report each one."
 ---
 
 ```{=html}
@@ -8,8 +9,9 @@ pagetitle: "Measures · Africa Critical Minerals Policy Monitor"
   <h1>Every measure, with its sources</h1>
   <p>Select a card to read the summary, the bodies involved and the passages that report it.</p>
 </div>
-<div class="toolbar filters">
+<div class="toolbar filters" id="filtBar">
   <label class="ctl search"><span>Search</span><input type="search" id="q" placeholder="e.g. export quota, Gécamines, China"></label>
+  <button type="button" class="filtbtn" id="filtT" aria-expanded="false" aria-controls="filtBar">Filters</button>
   <label class="ctl"><span>Reported in</span><select id="fYear"></select></label>
   <label class="ctl"><span>Country</span><select id="fCountry"></select></label>
   <label class="ctl"><span>Mineral</span><select id="fMineral"></select></label>
