@@ -270,7 +270,7 @@
     }
 
     if ($("levers")) { const drawLevers = fit => {
-      // a stacked area: one band per policy area, by the quarter each measure was first reported, the largest area on top
+      // a stacked area: one band per policy area, by the month each measure was first reported, the largest area on top
       // and the names at the right edge; pointing at a band lifts it out of the rest. One year alone is drawn as a split bar.
       const total = rows.length, yearOf = m => m.first_reported.slice(0, 4), THIN = 10;
       const totals = AREAS.map(a => rows.filter(m => m.area === a).length);
@@ -284,11 +284,11 @@
       if (n > 1) {
         // drawn at the card's own width, so text keeps its size on a phone instead of shrinking with the picture
         const W = Math.max(280, ($("levers").clientWidth || 1000) - 42); small = W < 600;
-        const pkey = mo => mo.slice(0, 4) + "-Q" + (Math.floor((+mo.slice(5, 7) - 1) / 3) + 1), plab = p => `${p.slice(5)} ${p.slice(0, 4)}`;
+        const pkey = mo => mo.slice(0, 7), MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], plab = p => `${MN[+p.slice(5, 7) - 1]} ${p.slice(0, 4)}`;
         let periods = [...new Set(DATA.stats.months.map(pkey))];
-        // a quarter that has only just begun would end every band in a cliff, so it is left out until half of it has passed
+        // an unfinished month would end every band in a cliff, so the month in progress is left out
         const built = DATA.stats.built || "";
-        if (built && periods.length > 2 && pkey(built.slice(0, 7)) === periods[periods.length - 1] && ((+built.slice(5, 7) - 1) % 3 + +built.slice(8, 10) / 31) / 3 < .5) { periods = periods.slice(0, -1); dropped = true; }
+        if (built && periods.length > 2 && pkey(built.slice(0, 7)) === periods[periods.length - 1] && +built.slice(8, 10) / 31 < .95) { periods = periods.slice(0, -1); dropped = true; }
         const N = periods.length, e = N - 1, at = Object.fromEntries(periods.map((p, q) => [p, q]));
         const series = rank.filter(i => totals[i]).map(i => ({ i, name: AREAS[i], v: new Array(N).fill(0) })), S = series.length, band = {};
         series.forEach((s, j) => { band[s.name] = j; });
@@ -322,12 +322,12 @@
         headIn = !small && periods.every((_, q) => X(q) - PW / e > hx + hmax + 12 || Y(tot[q]) > hbot + 10);
         const head = !headIn ? "" : `<text class="sah" x="${hx}" y="${hy}">${hl.map((ln, k) => `<tspan x="${hx}" dy="${k ? hlh : 0}">${ln.map(([w, b]) => (b ? `<tspan class="b">${esc(w)}</tspan>` : esc(w))).join(" ")}</tspan>`).join("")}</text>`;
         area = { series, tot, periods, plab, X, W, L, PW, e, LW };
-        chart = `<svg class="sa" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(`Measures first reported per quarter, by policy area. ${series.map(s => `${s.name} ${totals[s.i]}`).join(", ")}.`)}">
-          <text class="sat" x="0" y="${T - 13}">Measures first reported per quarter</text>
+        chart = `<svg class="sa" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(`Measures first reported per month, by policy area. ${series.map(s => `${s.name} ${totals[s.i]}`).join(", ")}.`)}">
+          <text class="sat" x="0" y="${T - 13}">Measures first reported per month</text>
           ${ticks.map(v => `<line class="sag" x1="${L}" x2="${f(xe)}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="sat" x="${L - 7}" y="${f(Y(v))}" dy=".35em" text-anchor="end">${v}</text>`).join("")}
           <g class="lays">${series.map((s, j) => `<path class="lay" data-i="${s.i}" data-j="${j}" data-go="${go(s.i)}" d="${path(j)}" style="fill:var(--a${s.i})" data-tip="${esc(whole(s))}"/>`).join("")}</g>
           <line class="sab" x1="${L}" x2="${f(xe)}" y1="${f(Y(0))}" y2="${f(Y(0))}"/>
-          ${periods.map((p, q) => (p.endsWith("Q1") || !q ? `<line class="sab" x1="${f(X(q))}" x2="${f(X(q))}" y1="${f(Y(0))}" y2="${f(Y(0) + 5)}"/><text class="sayr" x="${f(X(q))}" y="${f(Y(0) + 21)}" text-anchor="middle">${p.slice(0, 4)}</text>` : "")).join("")}
+          ${periods.map((p, q) => (p.endsWith("-01") || !q ? `<line class="sab" x1="${f(X(q))}" x2="${f(X(q))}" y1="${f(Y(0))}" y2="${f(Y(0) + 5)}"/><text class="sayr" x="${f(X(q))}" y="${f(Y(0) + 21)}" text-anchor="middle">${p.slice(0, 4)}</text>` : "")).join("")}
           ${head}
           <line class="sax" y1="${T}" y2="${f(Y(0))}" style="display:none"/>
           <g class="labs">${series.map((s, j) => `<path class="sald" data-i="${s.i}" style="stroke:${ink(s)}" d="M${f(xe + 3)} ${f(mid[j])}H${f(xe + 3 + bend)}L${f(tx - 6)} ${f(ys[j])}H${f(tx)}M${f(tx - 4)} ${f(ys[j] - 3)}L${f(tx)} ${f(ys[j])}L${f(tx - 4)} ${f(ys[j] + 3)}"/>
@@ -344,7 +344,7 @@
           <span class="anum">${pct(totals[i], total)}% <small>[${totals[i]}]</small></span>
           <span class="achips">${V.instruments.filter(x => x.area === AREAS[i]).map(x => { const q = rows.filter(m => m.instrument === x.name).length;
             return `<a class="tag" href="${link({ instrument: x.name, country: c })}" data-tip="${esc(x.desc)}">${esc(x.name)} <small>[${q}]</small></a>`; }).join("")}</span></div>`).join("")}</div>
-        <p class="meta anote">${n > 1 ? `Each band is a policy area: its height is the measures first reported that quarter, and the area with the most measures sits on top. Later years are covered by far more sources, so part of the rise is coverage, not policy. Measures first reported: ${years.map(y => `${per[y].length} in ${y}`).join(", ").replace(/, ([^,]*)$/, " and $1")}. Each is counted once, in its first quarter; the "Reported in" filter also counts later coverage, so its totals are higher.${dropped ? " The quarter in progress is left out." : ""} ${small ? "The colours are named in the list below. " : ""}Point at a row below to pick out its band; select` : "Each colour is a policy area. Select"} a band or a name to read the measures.</p>`;
+        <p class="meta anote">${n > 1 ? `Each band is a policy area: its height is the measures first reported that month, and the area with the most measures sits on top. Later years are covered by far more sources, so part of the rise is coverage, not policy. Measures first reported: ${years.map(y => `${per[y].length} in ${y}`).join(", ").replace(/, ([^,]*)$/, " and $1")}. Each is counted once, in its first month; the "Reported in" filter also counts later coverage, so its totals are higher.${dropped ? " The month in progress is left out." : ""} ${small ? "The colours are named in the list below. " : ""}Point at a row below to pick out its band; select` : "Each colour is a policy area. Select"} a band or a name to read the measures.</p>`;
       if (area && !fit) {                                            // the room kept for the names is an estimate: measure them once drawn, and draw again if it was off
         const need = Math.ceil(Math.max(...[...$("levers").querySelectorAll("svg.sa .sal")].map(t => t.getBBox().width))) + 4;
         if (need > 12 && Math.abs(need - area.LW) > 6) { drawLevers(need); return; } }
@@ -355,7 +355,7 @@
         const pick = i => { pic.classList.add("hl"); pic.querySelectorAll(`[data-i="${i}"]`).forEach(x => x.classList.add("on")); };
         const drop = () => { pic.classList.remove("hl"); pic.querySelectorAll(".on").forEach(x => x.classList.remove("on")); };
         box.querySelectorAll(".arow, .lay, .sal, .abs").forEach(r => { r.onmouseenter = () => pick(r.dataset.i); r.onmouseleave = drop; });
-        if (area) {                                                  // while the pointer crosses a band, its tooltip gives the quarter under the pointer and a faint rule marks it
+        if (area) {                                                  // while the pointer crosses a band, its tooltip gives the month under the pointer and a faint rule marks it
           const rule = pic.querySelector(".sax"), a = area;
           pic.querySelectorAll(".lay").forEach(p => { p.onmousemove = ev => { const r = pic.getBoundingClientRect(), x = (ev.clientX - r.left) * a.W / r.width;
             const q = Math.max(0, Math.min(a.e, Math.round((x - a.L) / a.PW * a.e))), s = a.series[+p.dataset.j];

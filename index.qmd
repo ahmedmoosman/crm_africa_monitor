@@ -28,7 +28,7 @@ description: "What governments in 15 African mining countries are doing about cr
 </div>
 
 <h2 class="sec">What kind of lever is the government pulling?</h2>
-<p class="sub">Every measure is one instrument, and instruments fall into six policy areas. The bands show how many measures in each area were first reported in each quarter; the instruments are listed underneath.</p>
+<p class="sub">Every measure is one instrument, and instruments fall into six policy areas. The bands show how many measures in each area were first reported in each month; the instruments are listed underneath.</p>
 <div class="card" id="levers"></div>
 
 <h2 class="sec">How far have the measures got?</h2>

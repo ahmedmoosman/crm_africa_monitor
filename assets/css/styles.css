@@ -834,6 +834,7 @@ table.mx .rn,.swipe{display:none}
 /* levers: a stacked area, one band per policy area by the quarter first reported, names at the right edge */
 svg.sa{display:block;max-width:100%;height:auto;margin:6px 0 14px;overflow:visible}
 .sa .lay{stroke:var(--surface);stroke-width:1.2;stroke-linejoin:round;cursor:pointer;transition:opacity .2s}
+@media (max-width:700px){.sa .lay{stroke-width:.6}}
 .sa.hl .lay:not(.on){opacity:.2}
 .sa.hl .sal:not(.on),.sa.hl .sald:not(.on){opacity:.35}
 .sa .sag{stroke:var(--line);stroke-width:1}
