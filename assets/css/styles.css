@@ -329,6 +329,8 @@ table.mx .tot{text-align:right;color:var(--ink2);white-space:nowrap}
 .sckey.on{background:var(--tag);border-color:var(--ink);font-weight:600}
 .scsize{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink2)}
 .scsize .szc{fill:none;stroke:var(--ink2);stroke-width:1.2}
+.scsize svg{overflow:visible;margin-top:2px}
+.scsize .szl{fill:none;stroke:var(--ink2);stroke-width:.8;stroke-dasharray:2 2}
 .scsize .tick{fill:var(--ink2);font-size:11px}
 
 /* ---------- methodology ---------- */

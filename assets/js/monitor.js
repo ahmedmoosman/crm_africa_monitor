@@ -602,13 +602,6 @@
       wireCards($("top"));
     }
 
-    if ($("matrix")) {
-      const cols = Object.keys(MIN).filter(x => MIN[x].uses.length);
-      $("matrix").innerHTML = `<table class="mx"><tr><th class="r"><span class="rn">Industry · measures</span></th>${cols.map(x => `<th data-tip="${esc(x)}">${sym(x)}</th>`).join("")}<th class="tot">Measures</th></tr>
-        ${SECTORS.map((s, i) => [s, i, rows.filter(m => feeds(m, i)).length]).sort((x, y) => y[2] - x[2]).map(([s, i, n]) => `<tr><th class="r"><a href="${link({ industry: i, country: c })}">${s}</a><span class="rn">${n}</span></th>
-          ${cols.map(x => { const on = MIN[x].uses.includes(i); return `<td><span class="pip${on ? "" : " off"}" data-tip="${esc(x)}${on ? " is a main input to " + s : ": not a main input"}"></span></td>`; }).join("")}
-          <td class="tot">${n}</td></tr>`).join("")}</table>`;
-    }
   }
 
   /* ---------- measures page ---------- */
@@ -843,7 +836,7 @@
 
     // scatter: share of world production against number of measures, one circle per country and mineral.
     // Colour is the mineral; size is the tonnage mined, on a log scale because tonnages span seven orders of magnitude.
-    // Thirteen hues cannot all be told apart, so larger squares also carry the mineral's symbol and the key picks one mineral out.
+    // Thirteen hues cannot all be told apart, so larger circles also carry the mineral's symbol and the key picks one mineral out.
     const HUES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#8a5a33", "#0f6b7a", "#7b8794", "#8a9a00", "#a3236b"];
     const TONNES = { t: 1, kt: 1e3, "kg platinum": 1e-3 };
     const names = Object.keys(U), hue = x => HUES[names.indexOf(x) % HUES.length];
@@ -855,23 +848,23 @@
       if (s != null) pts.push({ x, k, s, t: U[x].c[k][0] * (TONNES[U[x].unit] || 1), n: M.filter(m => m.country === k && m.minerals.includes(x)).length });
     }));
     pts.sort((a, b) => b.t - a.t);                               // large circles first, so small ones stay on top
-    // styled after a dark annotated scatter: charcoal panel, translucent squares with a white edge, boxed upper-case labels,
+    // styled after a dark annotated scatter: charcoal panel, translucent circles with a white edge, boxed upper-case labels,
     // the finding written inside the panel, and two plain axis lines instead of a grid
     // drawn at the panel's own width (the tab may be hidden at load, so measure the tab box), taller on a phone
     const avail = ((document.querySelector(".tab-content") || document.body).clientWidth || 960) - 78;
     const W = Math.max(280, Math.min(900, avail)), small = W < 600, H = small ? Math.round(W * 1.15) : 500, L = small ? 34 : 52, B = 48, T = 34, R = small ? 10 : 26;
     const maxX = Math.max(10, ...pts.map(p => p.s)) * 1.08, topN = Math.max(5, ...pts.map(p => p.n)), maxY = topN * 1.15;
-    // most squares sit under 10% of world supply and under 10 measures, so both scales are stretched at the low end
+    // most circles sit under 10% of world supply and under 10 measures, so both scales are stretched at the low end
     // (square root, as on the Market weight tab) to keep them apart
     const X = v => L + Math.sqrt(v / maxX) * (W - L - R), Y = v => H - B - Math.sqrt(v / maxY) * (H - B - T);
     const xTicks = [0, 2, 10, 30, 50, 80].filter(v => v < maxX), yTicks = [1, 5, 10, 20, 30, 50, 80].filter(v => v <= topN);
-    const sizes = [100, 1e5, 1e8], side = t => radius(t) * (small ? 1.35 : 1.8), inSym = p => radius(p.t) >= 12 && sym(p.x).length <= 3;
+    const sizes = [100, 1e5, 1e8], rad = t => radius(t) * (small ? .75 : 1), dia = t => 2 * rad(t), inSym = p => radius(p.t) >= 12 && sym(p.x).length <= 3;
     const lead = [...pts].sort((p, q) => q.s * q.n - p.s * p.n)[0];
-    const squares = pts.map(p => { const sd = side(p.t); return { p, x: X(p.s) - sd / 2, y: Y(p.n) - sd / 2, w: sd, h: sd }; });
+    const squares = pts.map(p => { const sd = dia(p.t); return { p, x: X(p.s) - sd / 2, y: Y(p.n) - sd / 2, w: sd, h: sd }; });
     const boxes = [], tags = pts.filter(p => p.s > 8 || p.n >= topN * .4).sort((p, q) => q.s * q.n - p.s * p.n).slice(0, small ? 8 : 99).map(p => {
-      const text = (ALL_NAMES[p.k] + (inSym(p) ? "" : " · " + sym(p.x))).toUpperCase(), w = text.length * 6.6 + 14, h = 18, sd = side(p.t);
+      const text = (ALL_NAMES[p.k] + (inSym(p) ? "" : " · " + sym(p.x))).toUpperCase(), w = text.length * 6.6 + 14, h = 18, sd = dia(p.t);
       const cx = X(p.s), cy = Y(p.n), xc = Math.min(Math.max(cx - sd / 2, L + 4), W - R - w);
-      // above, below, right, then left of its square; a label that would cover another label or another square is left out
+      // above, below, right, then left of its circle; a label that would cover another label or another circle is left out
       const tries = [[xc, cy - sd / 2 - h - 5], [xc, cy + sd / 2 + 5], [cx + sd / 2 + 6, cy - h / 2], [cx - sd / 2 - 6 - w, cy - h / 2]];
       const hits = (o, x, y, gap) => x < o.x + o.w + gap && o.x < x + w + gap && y < o.y + o.h + gap && o.y < y + h + gap;
       const at = tries.find(([x, y]) => x >= L + 2 && x + w <= W - R + 2 && y > 2 && y + h < H - B - 3 && !boxes.some(o => hits(o, x, y, 3)) && !squares.some(o => o.p !== p && hits(o, x, y, 1)));
@@ -879,22 +872,27 @@
       return `<g class="dlab" data-x="${esc(p.x)}"><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="3"/><text x="${(x + 7).toFixed(1)}" y="${(y + 12.8).toFixed(1)}">${esc(text)}</text></g>`; }).join("");
     $("scatter").innerHTML = `<div class="scpanel">
       ${lead ? `<p class="schead"><b>${esc(ALL_NAMES[lead.k])}</b> mines <b>${fmtShare(lead.s)}</b> of the world's <b style="color:${hue(lead.x)}">${esc(lead.x.toLowerCase())}</b> and has ${plural(lead.n, "measure")} on it.</p>
-      <p class="scsub">Squares high and to the right are where a large supplier is also an active one.</p>` : ""}
-      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of world production against number of measures, one square per country and mineral, coloured by mineral and sized by tonnage">
+      <p class="scsub">Circles high and to the right are where a large supplier is also an active one.</p>` : ""}
+      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of world production against number of measures, one circle per country and mineral, coloured by mineral and sized by tonnage">
       <text x="${small ? 0 : L - 40}" y="14" class="axname">Measures</text>
       <text x="${W - R}" y="${H - 6}" text-anchor="end" class="axname">${small ? "Share of world production" : "Share of world mine production"}</text>
       <line x1="${L}" x2="${L}" y1="${T - 8}" y2="${H - B}" class="axis"/><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" class="axis"/>
       ${yTicks.map(v => `<line x1="${L - 5}" x2="${L}" y1="${Y(v)}" y2="${Y(v)}" class="axis"/><text x="${L - 10}" y="${Y(v) + 4}" text-anchor="end" class="tick">${v}</text>`).join("")}
       ${xTicks.map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="${H - B}" y2="${H - B + 5}" class="axis"/><text x="${X(v)}" y="${H - B + 20}" text-anchor="middle" class="tick">${v}%</text>`).join("")}
-      ${pts.map(p => { const sd = side(p.t); return `<rect x="${(X(p.s) - sd / 2).toFixed(1)}" y="${(Y(p.n) - sd / 2).toFixed(1)}" width="${sd.toFixed(1)}" height="${sd.toFixed(1)}" rx="3" fill="${hue(p.x)}" class="dot" tabindex="0" data-x="${esc(p.x)}" data-go="${link({ country: p.k, mineral: p.x })}"
+      ${pts.map(p => { return `<circle cx="${X(p.s).toFixed(1)}" cy="${Y(p.n).toFixed(1)}" r="${rad(p.t).toFixed(1)}" fill="${hue(p.x)}" class="dot" tabindex="0" data-x="${esc(p.x)}" data-go="${link({ country: p.k, mineral: p.x })}"
           data-tip="${esc(ALL_NAMES[p.k])} · ${esc(p.x)}: ${tons(p.t)} mined, ${fmtShare(p.s)} of world production, ${plural(p.n, "measure")}"/>
         ${inSym(p) ? `<text x="${X(p.s)}" y="${Y(p.n) + 3.8}" text-anchor="middle" class="dsym" data-x="${esc(p.x)}">${sym(p.x)}</text>` : ""}`; }).join("")}
       ${tags}</svg></div>
       <div class="sclegend">
         <div class="sckeys" role="group" aria-label="Minerals">${names.filter(x => pts.some(p => p.x === x)).map(x =>
           `<button type="button" class="sckey" data-x="${esc(x)}" aria-pressed="false"><i style="background:${hue(x)}"></i>${esc(x)}</button>`).join("")}</div>
-        <div class="scsize"><span>Tonnes mined in 2025</span><svg viewBox="0 0 230 46" width="230" height="46" aria-hidden="true">
-          ${sizes.map((t, i) => `<rect x="${[2, 62, 142][i]}" y="${(44 - side(t) - 1).toFixed(1)}" width="${side(t).toFixed(1)}" height="${side(t).toFixed(1)}" rx="3" class="szc"/><text x="${[2, 62, 142][i] + side(t) + 5}" y="42" class="tick">${tons(t)}</text>`).join("")}</svg></div>
+        <div class="scsize"><span>Tonnes mined in 2025</span>${(() => {
+          // the three sizes are nested on one baseline, largest outside, each with a short rule from its top to its label
+          const rs = sizes.map(rad), big = rs[2], base = 2 * big + 10, cx = big + 2, lx = 2 * big + 16, ly = [];
+          for (let i = 2; i >= 0; i--) ly[i] = Math.max(base - 2 * rs[i], i < 2 ? ly[i + 1] + 12.5 : 0);
+          const hgt = Math.max(base, ly[0] + 5) + 2, f = v => v.toFixed(1);
+          return `<svg viewBox="0 0 ${f(lx + 52)} ${f(hgt)}" width="${f(lx + 52)}" height="${f(hgt)}" aria-hidden="true">${sizes.map((t, i) => { const top = base - 2 * rs[i];
+            return `<circle cx="${f(cx)}" cy="${f(base - rs[i])}" r="${f(rs[i])}" class="szc"/><polyline points="${f(cx)},${f(top)} ${f(lx - 10)},${f(top)} ${f(lx - 4)},${f(ly[i])}" class="szl"/><text x="${f(lx)}" y="${f(ly[i] + 3.8)}" class="tick">${tons(t)}</text>`; }).join("")}</svg>`; })()}</div>
       </div>`;
     // plain click handlers: Quarto's navigation script cannot handle links inside an SVG
     const box = $("scatter");
