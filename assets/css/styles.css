@@ -7,10 +7,9 @@
   --page:#f6f5f3; --surface:#ffffff; --ink:#1c1917; --ink2:#5f5a55; --line:#e4e1dc; --axis:#c9c4bd; --zero:#ebe8e3; --tag:#f0ede8;
   --brand:#755441; --wash:rgba(117,84,65,.07); --data:#9a4f24; --top:#17717d;
   /* chart colours, one meaning each (checked with the palette validator in both themes):
-     brown (--data) = how many measures; teal, pale to dark = stage; brown, pale to dark = supplier weight; grey, blue, gold = cooperation */
+     brown (--data) = how many measures; teal, pale to dark = stage; brown, pale to dark = supplier weight; grey, teal, brown = cooperation; teal (--top) also marks a country's leading mineral */
   --st1:#84bebf; --st2:#44908f; --st3:#0b4f52; --st1t:#041a1c; --st2t:#041a1c; --st3t:#fff;
   --w2:#cf9b7a; --w1:#a85f33; --w0:#63300f; --w2t:#2a1307; --w1t:#fff; --w0t:#fff;
-  --co0:#c9c4bd; --co1:#3f6fb5; --co2:#dba12c;
   /* the six policy areas, in the order Trade, Revenue, Ownership & access, Value addition, Governance, Foreign partnerships */
   --a0:#19b3b3; --a1:#d9a441; --a2:#8a4a22; --a3:#3566c0; --a4:#5b8c1a; --a5:#c2557e;
   --a0t:#04201f; --a1t:#2a1b02; --a2t:#fff; --a3t:#fff; --a4t:#0c1503; --a5t:#fff;
@@ -23,7 +22,6 @@ body.quarto-dark{
   /* on a dark page the scales run the other way: brighter is further along, or heavier */
   --st1:#2b6567; --st2:#4f9c9d; --st3:#a6dcdd; --st1t:#fff; --st2t:#041a1c; --st3t:#041a1c;
   --w2:#74482b; --w1:#b77a4c; --w0:#f0c7a6; --w2t:#fff; --w1t:#2a1307; --w0t:#2a1307;
-  --co0:#5f5a55; --co1:#6a9be0; --co2:#c9932f;
   --a0:#19b3b3; --a1:#c9932f; --a2:#9a4f24; --a3:#3566c0; --a4:#5b8c1a; --a5:#cf4a86;
   --a0t:#04201f; --a1t:#2a1b02; --a2t:#fff; --a3t:#fff; --a4t:#0c1503; --a5t:#fff;
 }
@@ -201,9 +199,8 @@ table.heat tr.on th.r a{font-weight:700}
 table.heat tr.dim td{opacity:.35}
 table.heat td{padding:0;border:0}
 .hc{display:block;height:30px;min-width:34px;border-radius:6px;transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
-/* a country's leading mineral keeps its strength colour and wears a ring */
-.hc.top{box-shadow:inset 0 0 0 2.5px var(--ink),inset 0 0 0 4px var(--surface)}
-.lg.top{background:color-mix(in srgb,var(--data) 60%,var(--surface));box-shadow:inset 0 0 0 2px var(--ink)}
+/* a country's leading mineral is filled in teal */
+.hc.top,.lg.top{background:var(--top)}
 .hc.none,.lg.none{background:repeating-linear-gradient(135deg,var(--zero) 0 4px,var(--axis) 4px 5px)}
 a.hc:hover{transform:scale(1.1);box-shadow:0 0 0 2px var(--ink);position:relative;z-index:3}
 .hlegend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:12px;color:var(--ink2);margin-top:14px}
@@ -392,10 +389,10 @@ table.vt .num{text-align:right;font-variant-numeric:tabular-nums;padding-right:0
 .coopbar.thin{height:14px;border-radius:4px;flex:1;min-width:0}
 .cs{min-width:3px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;text-decoration:none;transition:filter .2s}
 .cs:hover{filter:brightness(1.15);color:#fff}
-/* cooperation: a pale neutral for acting alone, blue and gold for the two kinds of partner */
-.c0{background:var(--co0)}
-.c1{background:var(--co1)}
-.c2{background:var(--co2)}
+/* cooperation: grey for acting alone, teal for African partners, the data brown for partners outside Africa */
+.c0{background:color-mix(in srgb,var(--ink) 42%,var(--surface))}
+.c1{background:var(--top)}
+.c2{background:var(--data)}
 .coopkeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 26px}
 .coopkey{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s var(--ease),box-shadow .2s}
 .coopkey:hover{border-color:var(--ink);transform:translateY(-2px);box-shadow:0 6px 16px rgba(40,25,15,.08);color:var(--ink)}
