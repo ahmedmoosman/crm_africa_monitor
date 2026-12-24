@@ -22,13 +22,13 @@ description: "What governments in 15 African mining countries are doing about cr
   </div>
   <div class="heatcard">
     <div class="hchead"><h2>Where the measures are</h2>
-      <div class="seg small" id="heatView" role="group" aria-label="View"><button type="button" data-v="time">Over time</button><button type="button" data-v="grid">By mineral</button><button type="button" data-v="map">Map</button></div></div>
+      <div class="seg small" id="heatView" role="group" aria-label="View"><button type="button" data-v="grid">By mineral</button><button type="button" data-v="map">Map</button></div></div>
     <div class="scroll" id="heat"></div>
   </div>
 </div>
 
 <h2 class="sec">What kind of lever is the government pulling?</h2>
-<p class="sub">Every measure is one instrument, and instruments fall into six policy areas. The ribbons follow each area's share of the measures first reported in each year; the instruments are listed underneath.</p>
+<p class="sub">Every measure is one instrument, and instruments fall into six policy areas. The bands show how many measures in each area were first reported in each quarter; the instruments are listed underneath.</p>
 <div class="card" id="levers"></div>
 
 <h2 class="sec">How far have the measures got?</h2>

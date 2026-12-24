@@ -53,9 +53,6 @@
     return Object.entries(c).sort((a, b) => b[1] - a[1]);
   }
   const sourcesOf = rows => new Set(rows.flatMap(m => m.articles.map(a => a.id))).size;
-  let areaDraw = null, areaW = 0, areaPlayed = false;                                 // so is the stacked area in the first card
-  if (window.ResizeObserver && document.getElementById("heat")) new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width);
-    if (areaDraw && areaW && Math.abs(w - areaW) > 8) { areaW = w; areaDraw(); } else if (!areaW) areaW = w; }).observe(document.getElementById("heat"));
   const partnersOf = m => (m.partner ? m.partner.split(/\s*[;,]\s*/).map(p => (/democratic republic of (the )?congo/i.test(p) ? "DRC" : p)) : []);
   const feeds = (m, sector) => m.minerals.some(x => (MIN[x] || { uses: [] }).uses.includes(sector));
   const ofCountry = c => M.filter(m => m.country === c);
@@ -221,111 +218,12 @@
       $("hSearch").onsubmit = e => { e.preventDefault(); location.href = link({ q: $("hq").value.trim(), country: c }); };
     }
 
-    const view = $("heatView") ? (stored("acm-view") || "time") : "grid";
+    const view = $("heatView") ? (stored("acm-view") || "grid") : "grid";
     if ($("heatView")) $("heatView").querySelectorAll("button").forEach(b => {
       b.classList.toggle("on", b.dataset.v === view); b.setAttribute("aria-pressed", String(b.dataset.v === view));
       b.onclick = () => { store("acm-view", b.dataset.v); render(); };
     });
-    areaDraw = null;
-    if ($("heat") && view === "time") { areaDraw = fit => {
-      // stacked area: one band per country, by the quarter (within a single year, the month) each measure was first reported.
-      // The largest band sits on top, names sit at the right edge, and pointing at a band lifts it out of the rest.
-      const box = $("heat"), base = P.filter(m => !onOverview || !state.mineral || m.minerals.includes(state.mineral)), all = base.length;
-      const what = onOverview && state.mineral ? (state.mineral === "Sector-wide" ? "sector-wide measures" : state.mineral.toLowerCase() + " measures") : "measures";
-      if (!all) { box.innerHTML = `<p class="meta">No ${esc(what)} were first reported in this period.</p>`; return; }
-      const W = Math.max(280, Math.round(box.clientWidth)), small = W < 430;
-      const byQ = !state.year, per = byQ ? "quarter" : "month", pkey = mo => (byQ ? mo.slice(0, 4) + "-Q" + (Math.floor((+mo.slice(5, 7) - 1) / 3) + 1) : mo);
-      let periods = [...new Set(DATA.stats.months.filter(mo => !state.year || mo.startsWith(state.year)).map(pkey))];
-      // an unfinished period would end every band in a cliff: a month in progress is left out, and so is a quarter until half of it has passed
-      const built = DATA.stats.built || ""; let dropped = false;
-      if (built && periods.length > 2 && pkey(built.slice(0, 7)) === periods[periods.length - 1]) {
-        const mo = +built.slice(5, 7), d = +built.slice(8, 10);
-        if ((byQ ? ((mo - 1) % 3 + d / 31) / 3 : d / 31) < (byQ ? .5 : .95)) { periods = periods.slice(0, -1); dropped = true; } }
-      const n = periods.length, at = Object.fromEntries(periods.map((p, i) => [p, i]));
-      const plab = p => (byQ ? `${p.slice(5)} ${p.slice(0, 4)}` : new Date(p + "-15").toLocaleString("en", { month: "long", year: "numeric" }));
-      // bands: the seven countries with the most measures here, and the rest together
-      const tally = {}; base.forEach(m => { tally[m.country] = (tally[m.country] || 0) + 1; });
-      const rank = k => byMeasures.indexOf(k), ranked = Object.keys(tally).sort((a, b) => tally[b] - tally[a] || rank(a) - rank(b)), LIM = 7;
-      let shown = ranked.slice(0, LIM);
-      if (c && tally[c] && !shown.includes(c)) shown = [...shown.slice(0, LIM - 1), c];
-      const rest = ranked.filter(k => !shown.includes(k));
-      // a colour belongs to a country: the seven leaders of the whole dataset own one each, and another country borrows one only while its owner is not drawn
-      const home = byMeasures.slice(0, LIM), free = home.map((_, i) => i).filter(i => !shown.includes(home[i])), slot = {};
-      [...shown].sort((a, b) => rank(a) - rank(b)).forEach(k => { slot[k] = home.includes(k) ? home.indexOf(k) : free.shift(); });
-      const series = shown.map(k => ({ k, name: NAMES[k], n: tally[k], col: `var(--k${slot[k]})`, keys: [k] }));
-      if (rest.length) series.push({ k: rest.length === 1 ? rest[0] : "", name: rest.length === 1 ? NAMES[rest[0]] : small ? "Others" : "Other countries",
-        n: rest.reduce((t, k) => t + tally[k], 0), col: "var(--kx)", keys: rest, other: true });
-      const S = series.length, band = {}; series.forEach((s, j) => { s.v = new Array(n).fill(0); s.keys.forEach(k => { band[k] = j; }); });
-      base.forEach(m => { const i = at[pkey(m.first_reported.slice(0, 7))]; if (i !== undefined) series[band[m.country]].v[i]++; });
-      const tot = periods.map((_, i) => series.reduce((t, s) => t + s.v[i], 0)), max = Math.max(1, ...tot);
-      const lo = series.map(() => []), hi = series.map(() => []);
-      for (let i = 0; i < n; i++) { let acc = 0; for (let j = S - 1; j >= 0; j--) { lo[j][i] = acc; acc += series[j].v[i]; hi[j][i] = acc; } }
-      // the picture is drawn at the card's width, so the text keeps its size and only the plot narrows
-      const fs = small ? 12 : 13, LD = small ? 16 : 26, L = 26, B = 26, PH = small ? 220 : 300, est = (t, size, bold) => t.length * size * (bold ? .6 : .54);
-      const LW = fit || Math.ceil(Math.max(...series.map(s => est(s.name, fs, true) + 8 + est(String(s.n), fs)))) + 4;
-      const PW = W - L - LD - LW, xe = L + PW, e = n - 1;
-      const XI = n > 1 ? periods.map((_, i) => L + i * PW / (n - 1)) : [L, xe], VI = n > 1 ? periods.map((_, i) => i) : [0, 0];
-      // the finding is written into the empty corner of the plot; when the bands reach into that corner it moves above the plot
-      const the = k => (k === "CD" ? "the " : "") + NAMES[k], cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-      const head = c && tally[c] ? [cap(the(c)), `accounts for ${tally[c]} of the ${all} ${what}`]
-        : ranked.length === 1 ? [cap(the(ranked[0])), `is the only country with ${what} here`]
-        : [`${pct(tally[ranked[0]] + tally[ranked[1]], all)}%`, `of ${what} come from ${the(ranked[0])} and ${the(ranked[1])}`];
-      const hs = small ? 15 : 17, lh = hs * 1.3, words = [...head[0].split(" ").map(t => ({ t, b: true })), ...head[1].split(" ").map(t => ({ t }))];
-      const wide = o => est(o.t, hs, o.b) + hs * .3, wrap = room => { const out = [[]]; let w = 0;
-        words.forEach(o => { if (w + wide(o) > room && out[out.length - 1].length) { out.push([]); w = 0; } out[out.length - 1].push(o); w += wide(o); }); return out; };
-      let lines = wrap(Math.min(PW * .66, 300)), T = 22;
-      const blockW = Math.max(...lines.map(l => l.reduce((t, o) => t + wide(o), 0))), under = Math.max(...VI.filter((_, q) => XI[q] <= L + 8 + blockW + PW / Math.max(1, n - 1)).map(vi => tot[vi]));
-      const inside = lines.length <= 3 && 8 + lines.length * lh + 12 <= PH - under / (max * 1.02) * PH;
-      if (!inside) { lines = wrap(W - 4); T = Math.ceil(lines.length * lh + 32); }
-      const H = T + PH + B, f = x => x.toFixed(1), Y = v => T + PH - v / (max * 1.02) * PH;
-      const hx = inside ? L + 8 : 0, headline = `<text class="sah" x="${hx}" y="${f(inside ? T + 8 + hs : hs)}" style="font-size:${hs}px">${lines.map((l, i) =>
-        `<tspan x="${hx}" dy="${i ? f(lh) : 0}">${l.map(o => (o.b ? `<tspan class="b">${esc(o.t)}</tspan>` : esc(o.t))).join(" ")}</tspan>`).join("")}</text>`;
-      const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find(s => max / s <= 4.5) || 1000, ticks = [];
-      for (let v = step; v <= max; v += step) ticks.push(v);
-      const xl = periods.map((p, i) => (byQ ? (p.endsWith("Q1") || !i ? [i, p.slice(0, 4)] : null)
-        : ((+p.slice(5, 7) - 1) % 3 === 0 || !i ? [i, new Date(p + "-15").toLocaleString("en", { month: "short" })] : null))).filter(Boolean);
-      const path = j => "M" + VI.map((vi, q) => `${f(XI[q])} ${f(Y(hi[j][vi]))}`).join("L") + "L" + VI.map((vi, q) => `${f(XI[q])} ${f(Y(lo[j][vi]))}`).reverse().join("L") + "Z";
-      // names at the right edge, each level with the middle of its band where there is room, pushed apart where there is not
-      const gap = fs + 5, mid = series.map((_, j) => (Y(hi[j][e]) + Y(lo[j][e])) / 2), ys = [...mid];
-      for (let j = 1; j < S; j++) ys[j] = Math.max(ys[j], ys[j - 1] + gap);
-      const sink = ys[S - 1] - (T + PH - 3);
-      if (sink > 0) { ys[S - 1] -= sink; for (let j = S - 2; j >= 0; j--) ys[j] = Math.min(ys[j], ys[j + 1] - gap); }
-      const range = state.year || (YEARS.length > 1 ? YEARS[0] + "–" + YEARS[YEARS.length - 1] : YEARS[0]);
-      const tipOf = s => `${s.name}: ${plural(s.n, "measure")} first reported in ${range}, ${pct(s.n, all)}% of ${all}${s.other && !s.k ? ` (${s.keys.map(k => NAMES[k]).join(", ")})` : ""}`;
-      const ink = s => (s.other ? "var(--ink2)" : `color-mix(in srgb,${s.col} 60%,var(--ink))`), cur = s => (s.k && s.k === c ? " cur" : "");
-      const tx = xe + LD - 3, bend = small ? 2 : 6;
-      box.innerHTML = `<svg class="sa${c && tally[c] ? " sel" : ""}${areaPlayed ? "" : " play"}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group"
-          aria-label="${esc(`${cap(what)} first reported per ${per}, ${range}, by country. ${series.map(s => `${s.name} ${s.n}`).join(", ")}.`)}">
-          ${inside ? "" : headline}
-          <text class="sat" x="0" y="${T - 9}">${esc(small ? `${cap(what)} per ${per}` : `${cap(what)} first reported per ${per}`)}</text>
-          ${ticks.map(v => `<line class="sag" x1="${L}" x2="${f(xe)}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="sat" x="${L - 6}" y="${f(Y(v))}" dy=".35em" text-anchor="end">${v}</text>`).join("")}
-          <g class="lays">${series.map((s, j) => `<path class="lay${cur(s)}" data-j="${j}"${s.k ? ` data-k="${s.k}"` : ""} d="${path(j)}" style="fill:${s.col}" data-tip="${esc(tipOf(s))}"/>`).join("")}</g>
-          <line class="sab" x1="${L}" x2="${f(xe)}" y1="${f(Y(0))}" y2="${f(Y(0))}"/>
-          ${xl.map(([i, t]) => { const x = XI[n > 1 ? i : 0]; return `<line class="sab" x1="${f(x)}" x2="${f(x)}" y1="${f(Y(0))}" y2="${f(Y(0) + 5)}"/><text class="sayr" x="${f(x)}" y="${f(Y(0) + 20)}" text-anchor="middle">${t}</text>`; }).join("")}
-          <line class="sax" y1="${T}" y2="${f(Y(0))}" style="display:none"/>
-          ${inside ? headline : ""}
-          <g class="labs">${series.map((s, j) => `<path class="sald${cur(s)}" data-j="${j}" style="stroke:${ink(s)}" d="M${f(xe + 3)} ${f(mid[j])}H${f(xe + 3 + bend)}L${f(tx - 6)} ${f(ys[j])}H${f(tx)}M${f(tx - 4)} ${f(ys[j] - 3)}L${f(tx)} ${f(ys[j])}L${f(tx - 4)} ${f(ys[j] + 3)}"/>
-            <text class="sal${cur(s)}" data-j="${j}" x="${f(xe + LD)}" y="${f(ys[j])}" dy=".35em" style="font-size:${fs}px" data-tip="${esc(tipOf(s))}"${s.k ? ` data-k="${s.k}" tabindex="0" role="button" aria-pressed="${s.k === c}"` : ""}><tspan class="sn" style="fill:${ink(s)}">${esc(s.name)}</tspan><tspan class="sc" dx="6">${s.n}</tspan></text>`).join("")}</g></svg>
-        <p class="meta">${c && tally[c] ? `Showing ${esc(NAMES[c])}. Select it again to see all countries.`
-          : `Each band is a country; its height is the ${esc(what)} first reported that ${per}. ${byQ && YEARS.length > 1 ? "Earlier years are covered more thinly and some" : "Some"} countries are read more closely than others, so the shape reflects coverage as well as policy. Select a band to see only that country.`}${dropped ? ` The ${per} in progress is left out.` : ""}</p>`;
-      const svg = box.querySelector("svg.sa"), labels = [...svg.querySelectorAll(".sal")];
-      // the room kept for the names is an estimate: measure them once drawn and draw again if it was off
-      if (!fit) { const need = Math.ceil(Math.max(...labels.map(t => t.getBBox().width))) + 4; if (need > 20 && Math.abs(need - LW) > 6) { areaDraw(need); return; } }
-      areaPlayed = true;
-      const drop = () => { svg.classList.remove("hl"); svg.querySelectorAll(".on").forEach(x => x.classList.remove("on")); };
-      const pick = j => { drop(); svg.classList.add("hl"); svg.querySelectorAll(`[data-j="${j}"]`).forEach(x => x.classList.add("on")); };
-      svg.querySelectorAll(".lay, .sal").forEach(el => { el.onmouseenter = () => pick(el.dataset.j); el.onmouseleave = drop; el.onfocus = () => pick(el.dataset.j); el.onblur = drop; });
-      svg.querySelectorAll("[data-k]").forEach(el => { const go = () => { state.country = c === el.dataset.k ? "" : el.dataset.k; remember(state.country); render(); };
-        el.onclick = go; el.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } }; });
-      // while the pointer crosses a band, its tooltip gives the period under the pointer and a faint rule marks it
-      const rule = svg.querySelector(".sax");
-      svg.querySelectorAll(".lay").forEach(p => { p.onmousemove = ev => { const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width;
-        const q = n > 1 ? Math.max(0, Math.min(e, Math.round((x - L) / PW * e))) : 0, s = series[+p.dataset.j], px = n > 1 ? XI[q] : x;
-        p.dataset.tip = `${s.name} · ${plab(periods[q])}: ${s.v[q]} of ${plural(tot[q], "measure")}`;
-        rule.setAttribute("x1", f(px)); rule.setAttribute("x2", f(px)); rule.style.display = ""; }; });
-      svg.onmouseleave = () => { rule.style.display = "none"; };
-    }; areaDraw(); }
-    else if ($("heat") && view === "map") {
+    if ($("heat") && view === "map") {
       // tile map: one square per country, placed roughly where the country lies
       const n = {}; let max = 1;
       P.filter(m => !onOverview || !state.mineral || m.minerals.includes(state.mineral))
@@ -371,10 +269,9 @@
         <p class="meta">Counted from measures reported ${state.year ? "in " + state.year : YEARS.length > 1 ? "from " + YEARS[0] + " to " + YEARS[YEARS.length - 1] : "in " + YEARS[0]}. "Sector-wide" holds measures that apply to all mining. Point at a cell for its number; select it to read the measures.</p>`;
     }
 
-    if ($("levers")) { const drawLevers = () => {
-      // a ribbon chart: one column per year, split by each policy area's share of the measures first reported that year,
-      // largest on top; a ribbon carries each area from year to year, so both its share and its rank can be followed.
-      // Shares, not counts, because the later years are covered by far more sources. One year alone is drawn as a split bar.
+    if ($("levers")) { const drawLevers = fit => {
+      // a stacked area: one band per policy area, by the quarter each measure was first reported, the largest area on top
+      // and the names at the right edge; pointing at a band lifts it out of the rest. One year alone is drawn as a split bar.
       const total = rows.length, yearOf = m => m.first_reported.slice(0, 4), THIN = 10;
       const totals = AREAS.map(a => rows.filter(m => m.area === a).length);
       const rank = AREAS.map((_, i) => i).sort((x, y) => totals[y] - totals[x]);          // overall order: the list underneath, and ties
@@ -383,68 +280,92 @@
       const years = allYears.filter(y => per[y].length), n = years.length;
       const cnt = (i, y) => per[y].filter(m => m.area === AREAS[i]).length;
       const go = i => link({ area: AREAS[i], country: c });
-      let chart = "", thin = false, change = "";
+      let chart = "", area = null, dropped = false, small = false, headIn = false;
       if (n > 1) {
         // drawn at the card's own width, so text keeps its size on a phone instead of shrinking with the picture
-        const W = Math.max(300, ($("levers").clientWidth || 1000) - 42), small = W < 600;
-        const cw = small ? 34 : 54, GAP = 2, T = 30, B = 8, H = Math.round(Math.min(400, Math.max(300, W * .4)));
-        const L = 4, R = W - (small ? 52 : 212), avail = H - T - B - GAP * (AREAS.length - 1);
-        const X = j => L + cw / 2 + j / (n - 1) * (R - L - cw);
-        const cols = years.map(y => { const d = per[y].length, seg = {}; let yy = T;
-          [...rank].sort((a, b) => cnt(b, y) - cnt(a, y)).forEach(i => { const h = cnt(i, y) / d * avail; seg[i] = { y0: yy, y1: yy + h, v: cnt(i, y), d }; yy += h + GAP; });
-          return seg; });
-        const f = v => v.toFixed(1);
-        const ribbon = (i, j) => { const a = cols[j][i], b = cols[j + 1][i], x0 = X(j) + cw / 2, x1 = X(j + 1) - cw / 2, mx = f((x0 + x1) / 2);
-          return `M${f(x0)} ${f(a.y0)}C${mx} ${f(a.y0)} ${mx} ${f(b.y0)} ${f(x1)} ${f(b.y0)}L${f(x1)} ${f(b.y1)}C${mx} ${f(b.y1)} ${mx} ${f(a.y1)} ${f(x0)} ${f(a.y1)}Z`; };
-        // a block tall enough carries its share inside; a shorter one has it beside; the shortest only in its tooltip
-        const INSIDE = 15, BESIDE = 8, hgt = s => s.y1 - s.y0, sh = (i, y) => pct(cnt(i, y), per[y].length);
-        // the change in each area's share between the first and the last year with enough measures to carry a share
-        const solid = years.filter(y => per[y].length >= THIN), yA = solid[0], yB = solid[solid.length - 1];
-        const delta = i => (solid.length > 1 ? sh(i, yB) - sh(i, yA) : null);
-        const dtxt = d => (d > 0 ? "\u25B2" : d < 0 ? "\u25BC" : "\u00B1") + Math.abs(d);
-        if (solid.length > 1) change = ` The figure at the end of each ribbon is the change in that area's share from ${yA} to ${yB}, in percentage points.`;
-        // names at the right-hand column, nudged apart so that thin blocks keep theirs
-        const last = cols[n - 1], ends = rank.filter(i => last[i].v).sort((a, b) => last[a].y0 - last[b].y0).map(i => ({ i, y: (last[i].y0 + last[i].y1) / 2 + 4.5 }));
-        ends.forEach((e, q) => { if (q && e.y < ends[q - 1].y + 15) e.y = ends[q - 1].y + 15; });
-        for (let q = ends.length - 1; q >= 0; q--) { const cap = q === ends.length - 1 ? H - 2 : ends[q + 1].y - 15; if (ends[q].y > cap) ends[q].y = cap; }
-        thin = years.some(y => per[y].length < THIN);
-        chart = `<svg class="ribbons" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of measures in each policy area, by the year first reported">
-          ${years.map((y, j) => `<g class="${per[y].length < THIN ? "thin" : ""}"><text class="tyr" x="${f(X(j))}" y="16" text-anchor="middle">${y}</text></g>`).join("")}
-          <defs>${rank.map(i => `<linearGradient id="rg${i}" x1="0" x2="1" y1="0" y2="0">${[[0, .66], [.5, .24], [1, .66]].map(([o, a]) => `<stop offset="${o}" style="stop-color:var(--a${i});stop-opacity:${a}"/>`).join("")}</linearGradient>`).join("")}</defs>
-          ${rank.map(i => `<g class="rb" data-i="${i}" style="--c:var(--a${i})">
-            ${years.slice(0, -1).map((_, j) => `<path class="rbr" d="${ribbon(i, j)}" fill="url(#rg${i})" data-go="${go(i)}" data-tip="${esc(AREAS[i])}: ${pct(totals[i], total)}% of all measures [${totals[i]}]"/>`).join("")}
-            ${years.map((y, j) => { const s = cols[j][i]; return !s.v ? "" : `<rect class="rbs${s.d < THIN ? " thin" : ""}" x="${f(X(j) - cw / 2)}" y="${f(s.y0)}" width="${cw}" height="${f(Math.max(1.5, s.y1 - s.y0))}" rx="5" style="fill:var(--a${i})"
-              data-go="${go(i)}" data-tip="${esc(AREAS[i])}, first reported in ${y}: ${pct(s.v, s.d)}% [${s.v} of ${plural(s.d, "measure")}]"/>`; }).join("")}
-            ${years.map((y, j) => { const s = cols[j][i], h = hgt(s), my = f((s.y0 + s.y1) / 2 + 4.5), tn = s.d < THIN ? " thin" : "";
-              return !s.v || h < BESIDE ? "" : h >= INSIDE ? `<text class="rbl in${tn}" x="${f(X(j))}" y="${my}" text-anchor="middle" style="fill:var(--a${i}t)">${pct(s.v, s.d)}%</text>`
-                : j < n - 1 ? `<text class="rbl${tn}" x="${f(X(j) + cw / 2 + 5)}" y="${my}">${pct(s.v, s.d)}%</text>` : ""; }).join("")}</g>`).join("")}
-          ${ends.map(e => { const s = last[e.i], d = delta(e.i), own = hgt(s) < INSIDE ? pct(s.v, s.d) + "%" : "", nm = [own, small ? "" : esc(AREAS[e.i])].filter(Boolean).join(" ");
-            const tip = d === null ? `${AREAS[e.i]}: ${pct(totals[e.i], total)}% of all measures`
-              : `${AREAS[e.i]}: ${sh(e.i, yA)}% of the measures first reported in ${yA}, ${sh(e.i, yB)}% in ${yB}`;
-            return `<text class="rbl rbe" data-i="${e.i}" x="${f(X(n - 1) + cw / 2 + 8)}" y="${f(e.y)}" data-go="${go(e.i)}" data-tip="${esc(tip)}">${nm ? `<tspan class="rbp">${nm}</tspan>` : ""}${d === null ? "" : `<tspan class="rbd" dx="${nm ? 7 : 0}">${dtxt(d)}</tspan>`}</text>`; }).join("")}
-        </svg>`;
+        const W = Math.max(280, ($("levers").clientWidth || 1000) - 42); small = W < 600;
+        const pkey = mo => mo.slice(0, 4) + "-Q" + (Math.floor((+mo.slice(5, 7) - 1) / 3) + 1), plab = p => `${p.slice(5)} ${p.slice(0, 4)}`;
+        let periods = [...new Set(DATA.stats.months.map(pkey))];
+        // a quarter that has only just begun would end every band in a cliff, so it is left out until half of it has passed
+        const built = DATA.stats.built || "";
+        if (built && periods.length > 2 && pkey(built.slice(0, 7)) === periods[periods.length - 1] && ((+built.slice(5, 7) - 1) % 3 + +built.slice(8, 10) / 31) / 3 < .5) { periods = periods.slice(0, -1); dropped = true; }
+        const N = periods.length, e = N - 1, at = Object.fromEntries(periods.map((p, q) => [p, q]));
+        const series = rank.filter(i => totals[i]).map(i => ({ i, name: AREAS[i], v: new Array(N).fill(0) })), S = series.length, band = {};
+        series.forEach((s, j) => { band[s.name] = j; });
+        rows.forEach(m => { const q = at[pkey(m.first_reported.slice(0, 7))]; if (q !== undefined && band[m.area] !== undefined) series[band[m.area]].v[q]++; });
+        const tot = periods.map((_, q) => series.reduce((t, s) => t + s.v[q], 0)), max = Math.max(1, ...tot);
+        const lo = series.map(() => []), hi = series.map(() => []);
+        for (let q = 0; q < N; q++) { let acc = 0; for (let j = S - 1; j >= 0; j--) { lo[j][q] = acc; acc += series[j].v[q]; hi[j][q] = acc; } }
+        const fs = 13, LD = small ? 16 : 28, L = 28, T = 28, B = 28, PH = small ? 230 : Math.round(Math.min(340, Math.max(280, W * .34)));
+        const est = (t, size, bold) => t.length * size * (bold ? .6 : .54), share = s => pct(totals[s.i], total) + "%";
+        // on a phone the names would leave no room for the plot: each band ends in its share alone, and the list underneath is the key
+        const LW = fit || Math.ceil(Math.max(...series.map(s => (small ? 0 : est(s.name, fs, true) + 7) + est(share(s), fs, small)))) + 4;
+        const PW = W - L - LD - LW, xe = L + PW, H = T + PH + B, f = v => v.toFixed(1), X = q => L + q * PW / e, Y = v => T + PH - v / (max * 1.02) * PH;
+        const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find(s => max / s <= 4.5) || 1000, ticks = [];
+        for (let v = step; v <= max; v += step) ticks.push(v);
+        const path = j => "M" + periods.map((_, q) => `${f(X(q))} ${f(Y(hi[j][q]))}`).join("L") + "L" + periods.map((_, q) => `${f(X(q))} ${f(Y(lo[j][q]))}`).reverse().join("L") + "Z";
+        // names at the right edge, each level with the middle of its band where there is room, pushed apart where there is not
+        const gap = fs + 5, mid = series.map((_, j) => (Y(hi[j][e]) + Y(lo[j][e])) / 2), ys = [...mid];
+        for (let j = 1; j < S; j++) ys[j] = Math.max(ys[j], ys[j - 1] + gap);
+        const sink = ys[S - 1] - (T + PH - 3);
+        if (sink > 0) { ys[S - 1] -= sink; for (let j = S - 2; j >= 0; j--) ys[j] = Math.min(ys[j], ys[j + 1] - gap); }
+        // a name's tooltip keeps what the old ribbons showed: the area's share in the first and in the last year with enough measures
+        const sh = (i, y) => pct(cnt(i, y), per[y].length), solid = years.filter(y => per[y].length >= THIN), yA = solid[0], yB = solid[solid.length - 1];
+        const whole = s => `${s.name}: ${pct(totals[s.i], total)}% of all measures [${totals[s.i]}]`;
+        const span = s => (solid.length > 1 ? `${s.name}: ${sh(s.i, yA)}% of the measures first reported in ${yA}, ${sh(s.i, yB)}% in ${yB}` : whole(s));
+        const ink = s => `color-mix(in srgb,var(--a${s.i}) 62%,var(--ink))`, tx = xe + LD - 3, bend = small ? 2 : 7;
+        // the headline is written in the plot's empty top-left corner, as long as no band reaches into it; otherwise it stays above the chart
+        const hfs = 19, hlh = 26, hx = L + 14, hy = T + 28, hmax = Math.min(400, PW * .5), hl = [[]]; let hw = 0;
+        [...AREAS[rank[0]].split(" ").map(w => [w, 1]), ...`is the lever pulled most: ${pct(totals[rank[0]], total)}% of measures.`.split(" ").map(w => [w, 0])].forEach(([w, b]) => {
+          const ww = est(w + " ", hfs, b); if (hw + ww > hmax && hl[hl.length - 1].length) { hl.push([]); hw = 0; } hl[hl.length - 1].push([w, b]); hw += ww; });
+        const hbot = hy + (hl.length - 1) * hlh + 10;
+        headIn = !small && periods.every((_, q) => X(q) - PW / e > hx + hmax + 12 || Y(tot[q]) > hbot + 10);
+        const head = !headIn ? "" : `<text class="sah" x="${hx}" y="${hy}">${hl.map((ln, k) => `<tspan x="${hx}" dy="${k ? hlh : 0}">${ln.map(([w, b]) => (b ? `<tspan class="b">${esc(w)}</tspan>` : esc(w))).join(" ")}</tspan>`).join("")}</text>`;
+        area = { series, tot, periods, plab, X, W, L, PW, e, LW };
+        chart = `<svg class="sa" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(`Measures first reported per quarter, by policy area. ${series.map(s => `${s.name} ${totals[s.i]}`).join(", ")}.`)}">
+          <text class="sat" x="0" y="${T - 13}">Measures first reported per quarter</text>
+          ${ticks.map(v => `<line class="sag" x1="${L}" x2="${f(xe)}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="sat" x="${L - 7}" y="${f(Y(v))}" dy=".35em" text-anchor="end">${v}</text>`).join("")}
+          <g class="lays">${series.map((s, j) => `<path class="lay" data-i="${s.i}" data-j="${j}" data-go="${go(s.i)}" d="${path(j)}" style="fill:var(--a${s.i})" data-tip="${esc(whole(s))}"/>`).join("")}</g>
+          <line class="sab" x1="${L}" x2="${f(xe)}" y1="${f(Y(0))}" y2="${f(Y(0))}"/>
+          ${periods.map((p, q) => (p.endsWith("Q1") || !q ? `<line class="sab" x1="${f(X(q))}" x2="${f(X(q))}" y1="${f(Y(0))}" y2="${f(Y(0) + 5)}"/><text class="sayr" x="${f(X(q))}" y="${f(Y(0) + 21)}" text-anchor="middle">${p.slice(0, 4)}</text>` : "")).join("")}
+          ${head}
+          <line class="sax" y1="${T}" y2="${f(Y(0))}" style="display:none"/>
+          <g class="labs">${series.map((s, j) => `<path class="sald" data-i="${s.i}" style="stroke:${ink(s)}" d="M${f(xe + 3)} ${f(mid[j])}H${f(xe + 3 + bend)}L${f(tx - 6)} ${f(ys[j])}H${f(tx)}M${f(tx - 4)} ${f(ys[j] - 3)}L${f(tx)} ${f(ys[j])}L${f(tx - 4)} ${f(ys[j] + 3)}"/>
+            <text class="sal" data-i="${s.i}" x="${f(xe + LD)}" y="${f(ys[j])}" dy=".35em" data-go="${go(s.i)}" data-tip="${esc(span(s))}">${small ? `<tspan class="sn" style="fill:${ink(s)}">${share(s)}</tspan>`
+              : `<tspan class="sn" style="fill:${ink(s)}">${esc(s.name)}</tspan><tspan class="sc" dx="7">${share(s)}</tspan>`}</text>`).join("")}</g></svg>`;
       } else if (total) {
         chart = `<div class="abar" role="img" aria-label="Share of measures in each policy area">${rank.filter(i => totals[i]).map(i => `<a class="abs" data-i="${i}" style="flex:${totals[i]} 1 0;background:var(--a${i});color:var(--a${i}t)" href="${go(i)}"
           data-tip="${esc(AREAS[i])}: ${pct(totals[i], total)}% [${plural(totals[i], "measure")}]">${totals[i] / total > .08 ? pct(totals[i], total) + "%" : ""}</a>`).join("")}</div>`;
       }
       $("levers").innerHTML = !total ? '<p class="meta">No measures in this selection.</p>' : `
-        <p class="cooplead"><b>${esc(AREAS[rank[0]])}</b> is the lever pulled most: ${pct(totals[rank[0]], total)}% of measures.</p>
+        ${headIn ? "" : `<p class="cooplead"><b>${esc(AREAS[rank[0]])}</b> is the lever pulled most: ${pct(totals[rank[0]], total)}% of measures.</p>`}
         ${chart}
         <div class="alist">${rank.map(i => `<div class="arow" data-i="${i}"><a class="aname" href="${go(i)}" data-tip="${esc(DESC[AREAS[i]] || "")}"><i style="background:var(--a${i})"></i>${esc(AREAS[i])}</a>
           <span class="anum">${pct(totals[i], total)}% <small>[${totals[i]}]</small></span>
           <span class="achips">${V.instruments.filter(x => x.area === AREAS[i]).map(x => { const q = rows.filter(m => m.instrument === x.name).length;
             return `<a class="tag" href="${link({ instrument: x.name, country: c })}" data-tip="${esc(x.desc)}">${esc(x.name)} <small>[${q}]</small></a>`; }).join("")}</span></div>`).join("")}</div>
-        <p class="meta anote">${n > 1 ? `Each column is a year, split by policy area: a taller block is a larger share of the measures first reported that year, and the largest sits on top. A ribbon follows each area from year to year.${change} Shares are used because later years are covered by far more sources. Measures first reported: ${years.map(y => `${per[y].length} in ${y}`).join(", ").replace(/, ([^,]*)$/, " and $1")}. Each is counted once, in its first year; the "Reported in" filter also counts later coverage, so its totals are higher. ${thin ? `Years with fewer than ${THIN} measures are shown faint: one measure moves their shares a long way. ` : ""}Point at a row below to pick out its ribbon; select` : "Each colour is a policy area. Select"} a block or a name to read the measures.</p>`;
-      const box = $("levers"), pic = box.querySelector("svg.ribbons, .abar");
+        <p class="meta anote">${n > 1 ? `Each band is a policy area: its height is the measures first reported that quarter, and the area with the most measures sits on top. Later years are covered by far more sources, so part of the rise is coverage, not policy. Measures first reported: ${years.map(y => `${per[y].length} in ${y}`).join(", ").replace(/, ([^,]*)$/, " and $1")}. Each is counted once, in its first quarter; the "Reported in" filter also counts later coverage, so its totals are higher.${dropped ? " The quarter in progress is left out." : ""} ${small ? "The colours are named in the list below. " : ""}Point at a row below to pick out its band; select` : "Each colour is a policy area. Select"} a band or a name to read the measures.</p>`;
+      if (area && !fit) {                                            // the room kept for the names is an estimate: measure them once drawn, and draw again if it was off
+        const need = Math.ceil(Math.max(...[...$("levers").querySelectorAll("svg.sa .sal")].map(t => t.getBBox().width))) + 4;
+        if (need > 12 && Math.abs(need - area.LW) > 6) { drawLevers(need); return; } }
+      const box = $("levers"), pic = box.querySelector("svg.sa, .abar");
       if (pic) {
         // plain click handlers: Quarto's navigation script cannot handle links inside an SVG
         pic.querySelectorAll("[data-go]").forEach(el => { el.onclick = () => { location.href = el.dataset.go; }; });
         const pick = i => { pic.classList.add("hl"); pic.querySelectorAll(`[data-i="${i}"]`).forEach(x => x.classList.add("on")); };
         const drop = () => { pic.classList.remove("hl"); pic.querySelectorAll(".on").forEach(x => x.classList.remove("on")); };
-        box.querySelectorAll(".arow, .rb, .rbe, .abs").forEach(r => { r.onmouseenter = () => pick(r.dataset.i); r.onmouseleave = drop; });
-        // the ribbons unroll from left to right the first time they come into view
+        box.querySelectorAll(".arow, .lay, .sal, .abs").forEach(r => { r.onmouseenter = () => pick(r.dataset.i); r.onmouseleave = drop; });
+        if (area) {                                                  // while the pointer crosses a band, its tooltip gives the quarter under the pointer and a faint rule marks it
+          const rule = pic.querySelector(".sax"), a = area;
+          pic.querySelectorAll(".lay").forEach(p => { p.onmousemove = ev => { const r = pic.getBoundingClientRect(), x = (ev.clientX - r.left) * a.W / r.width;
+            const q = Math.max(0, Math.min(a.e, Math.round((x - a.L) / a.PW * a.e))), s = a.series[+p.dataset.j];
+            p.dataset.tip = `${s.name} · ${a.plab(a.periods[q])}: ${s.v[q]} of ${plural(a.tot[q], "measure")}`;
+            rule.setAttribute("x1", a.X(q).toFixed(1)); rule.setAttribute("x2", a.X(q).toFixed(1)); rule.style.display = ""; }; });
+          pic.onmouseleave = () => { rule.style.display = "none"; };
+        }
+        // the bands unroll from left to right the first time they come into view
         if (leversIO) { leversIO.disconnect(); leversIO = null; }
-        if (!leversPlayed && window.IntersectionObserver && pic.matches("svg.ribbons")) {
+        if (!leversPlayed && window.IntersectionObserver && pic.matches("svg.sa")) {
           leversIO = new IntersectionObserver(en => { if (en.some(e => e.isIntersecting)) { leversPlayed = true; pic.classList.add("play"); leversIO.disconnect(); leversIO = null; } }, { threshold: .3 });
           leversIO.observe(pic);
         }
