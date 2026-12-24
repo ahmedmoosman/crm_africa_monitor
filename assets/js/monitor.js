@@ -53,6 +53,9 @@
     return Object.entries(c).sort((a, b) => b[1] - a[1]);
   }
   const sourcesOf = rows => new Set(rows.flatMap(m => m.articles.map(a => a.id))).size;
+  let areaDraw = null, areaW = 0, areaPlayed = false;                                 // so is the stacked area in the first card
+  if (window.ResizeObserver && document.getElementById("heat")) new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width);
+    if (areaDraw && areaW && Math.abs(w - areaW) > 8) { areaW = w; areaDraw(); } else if (!areaW) areaW = w; }).observe(document.getElementById("heat"));
   const partnersOf = m => (m.partner ? m.partner.split(/\s*[;,]\s*/).map(p => (/democratic republic of (the )?congo/i.test(p) ? "DRC" : p)) : []);
   const feeds = (m, sector) => m.minerals.some(x => (MIN[x] || { uses: [] }).uses.includes(sector));
   const ofCountry = c => M.filter(m => m.country === c);
@@ -218,12 +221,111 @@
       $("hSearch").onsubmit = e => { e.preventDefault(); location.href = link({ q: $("hq").value.trim(), country: c }); };
     }
 
-    const view = $("heatView") ? (stored("acm-view") || "grid") : "grid";
+    const view = $("heatView") ? (stored("acm-view") || "time") : "grid";
     if ($("heatView")) $("heatView").querySelectorAll("button").forEach(b => {
       b.classList.toggle("on", b.dataset.v === view); b.setAttribute("aria-pressed", String(b.dataset.v === view));
       b.onclick = () => { store("acm-view", b.dataset.v); render(); };
     });
-    if ($("heat") && view === "map") {
+    areaDraw = null;
+    if ($("heat") && view === "time") { areaDraw = fit => {
+      // stacked area: one band per country, by the quarter (within a single year, the month) each measure was first reported.
+      // The largest band sits on top, names sit at the right edge, and pointing at a band lifts it out of the rest.
+      const box = $("heat"), base = P.filter(m => !onOverview || !state.mineral || m.minerals.includes(state.mineral)), all = base.length;
+      const what = onOverview && state.mineral ? (state.mineral === "Sector-wide" ? "sector-wide measures" : state.mineral.toLowerCase() + " measures") : "measures";
+      if (!all) { box.innerHTML = `<p class="meta">No ${esc(what)} were first reported in this period.</p>`; return; }
+      const W = Math.max(280, Math.round(box.clientWidth)), small = W < 430;
+      const byQ = !state.year, per = byQ ? "quarter" : "month", pkey = mo => (byQ ? mo.slice(0, 4) + "-Q" + (Math.floor((+mo.slice(5, 7) - 1) / 3) + 1) : mo);
+      let periods = [...new Set(DATA.stats.months.filter(mo => !state.year || mo.startsWith(state.year)).map(pkey))];
+      // an unfinished period would end every band in a cliff: a month in progress is left out, and so is a quarter until half of it has passed
+      const built = DATA.stats.built || ""; let dropped = false;
+      if (built && periods.length > 2 && pkey(built.slice(0, 7)) === periods[periods.length - 1]) {
+        const mo = +built.slice(5, 7), d = +built.slice(8, 10);
+        if ((byQ ? ((mo - 1) % 3 + d / 31) / 3 : d / 31) < (byQ ? .5 : .95)) { periods = periods.slice(0, -1); dropped = true; } }
+      const n = periods.length, at = Object.fromEntries(periods.map((p, i) => [p, i]));
+      const plab = p => (byQ ? `${p.slice(5)} ${p.slice(0, 4)}` : new Date(p + "-15").toLocaleString("en", { month: "long", year: "numeric" }));
+      // bands: the seven countries with the most measures here, and the rest together
+      const tally = {}; base.forEach(m => { tally[m.country] = (tally[m.country] || 0) + 1; });
+      const rank = k => byMeasures.indexOf(k), ranked = Object.keys(tally).sort((a, b) => tally[b] - tally[a] || rank(a) - rank(b)), LIM = 7;
+      let shown = ranked.slice(0, LIM);
+      if (c && tally[c] && !shown.includes(c)) shown = [...shown.slice(0, LIM - 1), c];
+      const rest = ranked.filter(k => !shown.includes(k));
+      // a colour belongs to a country: the seven leaders of the whole dataset own one each, and another country borrows one only while its owner is not drawn
+      const home = byMeasures.slice(0, LIM), free = home.map((_, i) => i).filter(i => !shown.includes(home[i])), slot = {};
+      [...shown].sort((a, b) => rank(a) - rank(b)).forEach(k => { slot[k] = home.includes(k) ? home.indexOf(k) : free.shift(); });
+      const series = shown.map(k => ({ k, name: NAMES[k], n: tally[k], col: `var(--k${slot[k]})`, keys: [k] }));
+      if (rest.length) series.push({ k: rest.length === 1 ? rest[0] : "", name: rest.length === 1 ? NAMES[rest[0]] : small ? "Others" : "Other countries",
+        n: rest.reduce((t, k) => t + tally[k], 0), col: "var(--kx)", keys: rest, other: true });
+      const S = series.length, band = {}; series.forEach((s, j) => { s.v = new Array(n).fill(0); s.keys.forEach(k => { band[k] = j; }); });
+      base.forEach(m => { const i = at[pkey(m.first_reported.slice(0, 7))]; if (i !== undefined) series[band[m.country]].v[i]++; });
+      const tot = periods.map((_, i) => series.reduce((t, s) => t + s.v[i], 0)), max = Math.max(1, ...tot);
+      const lo = series.map(() => []), hi = series.map(() => []);
+      for (let i = 0; i < n; i++) { let acc = 0; for (let j = S - 1; j >= 0; j--) { lo[j][i] = acc; acc += series[j].v[i]; hi[j][i] = acc; } }
+      // the picture is drawn at the card's width, so the text keeps its size and only the plot narrows
+      const fs = small ? 12 : 13, LD = small ? 16 : 26, L = 26, B = 26, PH = small ? 220 : 300, est = (t, size, bold) => t.length * size * (bold ? .6 : .54);
+      const LW = fit || Math.ceil(Math.max(...series.map(s => est(s.name, fs, true) + 8 + est(String(s.n), fs)))) + 4;
+      const PW = W - L - LD - LW, xe = L + PW, e = n - 1;
+      const XI = n > 1 ? periods.map((_, i) => L + i * PW / (n - 1)) : [L, xe], VI = n > 1 ? periods.map((_, i) => i) : [0, 0];
+      // the finding is written into the empty corner of the plot; when the bands reach into that corner it moves above the plot
+      const the = k => (k === "CD" ? "the " : "") + NAMES[k], cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+      const head = c && tally[c] ? [cap(the(c)), `accounts for ${tally[c]} of the ${all} ${what}`]
+        : ranked.length === 1 ? [cap(the(ranked[0])), `is the only country with ${what} here`]
+        : [`${pct(tally[ranked[0]] + tally[ranked[1]], all)}%`, `of ${what} come from ${the(ranked[0])} and ${the(ranked[1])}`];
+      const hs = small ? 15 : 17, lh = hs * 1.3, words = [...head[0].split(" ").map(t => ({ t, b: true })), ...head[1].split(" ").map(t => ({ t }))];
+      const wide = o => est(o.t, hs, o.b) + hs * .3, wrap = room => { const out = [[]]; let w = 0;
+        words.forEach(o => { if (w + wide(o) > room && out[out.length - 1].length) { out.push([]); w = 0; } out[out.length - 1].push(o); w += wide(o); }); return out; };
+      let lines = wrap(Math.min(PW * .66, 300)), T = 22;
+      const blockW = Math.max(...lines.map(l => l.reduce((t, o) => t + wide(o), 0))), under = Math.max(...VI.filter((_, q) => XI[q] <= L + 8 + blockW + PW / Math.max(1, n - 1)).map(vi => tot[vi]));
+      const inside = lines.length <= 3 && 8 + lines.length * lh + 12 <= PH - under / (max * 1.02) * PH;
+      if (!inside) { lines = wrap(W - 4); T = Math.ceil(lines.length * lh + 32); }
+      const H = T + PH + B, f = x => x.toFixed(1), Y = v => T + PH - v / (max * 1.02) * PH;
+      const hx = inside ? L + 8 : 0, headline = `<text class="sah" x="${hx}" y="${f(inside ? T + 8 + hs : hs)}" style="font-size:${hs}px">${lines.map((l, i) =>
+        `<tspan x="${hx}" dy="${i ? f(lh) : 0}">${l.map(o => (o.b ? `<tspan class="b">${esc(o.t)}</tspan>` : esc(o.t))).join(" ")}</tspan>`).join("")}</text>`;
+      const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find(s => max / s <= 4.5) || 1000, ticks = [];
+      for (let v = step; v <= max; v += step) ticks.push(v);
+      const xl = periods.map((p, i) => (byQ ? (p.endsWith("Q1") || !i ? [i, p.slice(0, 4)] : null)
+        : ((+p.slice(5, 7) - 1) % 3 === 0 || !i ? [i, new Date(p + "-15").toLocaleString("en", { month: "short" })] : null))).filter(Boolean);
+      const path = j => "M" + VI.map((vi, q) => `${f(XI[q])} ${f(Y(hi[j][vi]))}`).join("L") + "L" + VI.map((vi, q) => `${f(XI[q])} ${f(Y(lo[j][vi]))}`).reverse().join("L") + "Z";
+      // names at the right edge, each level with the middle of its band where there is room, pushed apart where there is not
+      const gap = fs + 5, mid = series.map((_, j) => (Y(hi[j][e]) + Y(lo[j][e])) / 2), ys = [...mid];
+      for (let j = 1; j < S; j++) ys[j] = Math.max(ys[j], ys[j - 1] + gap);
+      const sink = ys[S - 1] - (T + PH - 3);
+      if (sink > 0) { ys[S - 1] -= sink; for (let j = S - 2; j >= 0; j--) ys[j] = Math.min(ys[j], ys[j + 1] - gap); }
+      const range = state.year || (YEARS.length > 1 ? YEARS[0] + "–" + YEARS[YEARS.length - 1] : YEARS[0]);
+      const tipOf = s => `${s.name}: ${plural(s.n, "measure")} first reported in ${range}, ${pct(s.n, all)}% of ${all}${s.other && !s.k ? ` (${s.keys.map(k => NAMES[k]).join(", ")})` : ""}`;
+      const ink = s => (s.other ? "var(--ink2)" : `color-mix(in srgb,${s.col} 60%,var(--ink))`), cur = s => (s.k && s.k === c ? " cur" : "");
+      const tx = xe + LD - 3, bend = small ? 2 : 6;
+      box.innerHTML = `<svg class="sa${c && tally[c] ? " sel" : ""}${areaPlayed ? "" : " play"}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group"
+          aria-label="${esc(`${cap(what)} first reported per ${per}, ${range}, by country. ${series.map(s => `${s.name} ${s.n}`).join(", ")}.`)}">
+          ${inside ? "" : headline}
+          <text class="sat" x="0" y="${T - 9}">${esc(small ? `${cap(what)} per ${per}` : `${cap(what)} first reported per ${per}`)}</text>
+          ${ticks.map(v => `<line class="sag" x1="${L}" x2="${f(xe)}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="sat" x="${L - 6}" y="${f(Y(v))}" dy=".35em" text-anchor="end">${v}</text>`).join("")}
+          <g class="lays">${series.map((s, j) => `<path class="lay${cur(s)}" data-j="${j}"${s.k ? ` data-k="${s.k}"` : ""} d="${path(j)}" style="fill:${s.col}" data-tip="${esc(tipOf(s))}"/>`).join("")}</g>
+          <line class="sab" x1="${L}" x2="${f(xe)}" y1="${f(Y(0))}" y2="${f(Y(0))}"/>
+          ${xl.map(([i, t]) => { const x = XI[n > 1 ? i : 0]; return `<line class="sab" x1="${f(x)}" x2="${f(x)}" y1="${f(Y(0))}" y2="${f(Y(0) + 5)}"/><text class="sayr" x="${f(x)}" y="${f(Y(0) + 20)}" text-anchor="middle">${t}</text>`; }).join("")}
+          <line class="sax" y1="${T}" y2="${f(Y(0))}" style="display:none"/>
+          ${inside ? headline : ""}
+          <g class="labs">${series.map((s, j) => `<path class="sald${cur(s)}" data-j="${j}" style="stroke:${ink(s)}" d="M${f(xe + 3)} ${f(mid[j])}H${f(xe + 3 + bend)}L${f(tx - 6)} ${f(ys[j])}H${f(tx)}M${f(tx - 4)} ${f(ys[j] - 3)}L${f(tx)} ${f(ys[j])}L${f(tx - 4)} ${f(ys[j] + 3)}"/>
+            <text class="sal${cur(s)}" data-j="${j}" x="${f(xe + LD)}" y="${f(ys[j])}" dy=".35em" style="font-size:${fs}px" data-tip="${esc(tipOf(s))}"${s.k ? ` data-k="${s.k}" tabindex="0" role="button" aria-pressed="${s.k === c}"` : ""}><tspan class="sn" style="fill:${ink(s)}">${esc(s.name)}</tspan><tspan class="sc" dx="6">${s.n}</tspan></text>`).join("")}</g></svg>
+        <p class="meta">${c && tally[c] ? `Showing ${esc(NAMES[c])}. Select it again to see all countries.`
+          : `Each band is a country; its height is the ${esc(what)} first reported that ${per}. ${byQ && YEARS.length > 1 ? "Earlier years are covered more thinly and some" : "Some"} countries are read more closely than others, so the shape reflects coverage as well as policy. Select a band to see only that country.`}${dropped ? ` The ${per} in progress is left out.` : ""}</p>`;
+      const svg = box.querySelector("svg.sa"), labels = [...svg.querySelectorAll(".sal")];
+      // the room kept for the names is an estimate: measure them once drawn and draw again if it was off
+      if (!fit) { const need = Math.ceil(Math.max(...labels.map(t => t.getBBox().width))) + 4; if (need > 20 && Math.abs(need - LW) > 6) { areaDraw(need); return; } }
+      areaPlayed = true;
+      const drop = () => { svg.classList.remove("hl"); svg.querySelectorAll(".on").forEach(x => x.classList.remove("on")); };
+      const pick = j => { drop(); svg.classList.add("hl"); svg.querySelectorAll(`[data-j="${j}"]`).forEach(x => x.classList.add("on")); };
+      svg.querySelectorAll(".lay, .sal").forEach(el => { el.onmouseenter = () => pick(el.dataset.j); el.onmouseleave = drop; el.onfocus = () => pick(el.dataset.j); el.onblur = drop; });
+      svg.querySelectorAll("[data-k]").forEach(el => { const go = () => { state.country = c === el.dataset.k ? "" : el.dataset.k; remember(state.country); render(); };
+        el.onclick = go; el.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } }; });
+      // while the pointer crosses a band, its tooltip gives the period under the pointer and a faint rule marks it
+      const rule = svg.querySelector(".sax");
+      svg.querySelectorAll(".lay").forEach(p => { p.onmousemove = ev => { const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width;
+        const q = n > 1 ? Math.max(0, Math.min(e, Math.round((x - L) / PW * e))) : 0, s = series[+p.dataset.j], px = n > 1 ? XI[q] : x;
+        p.dataset.tip = `${s.name} · ${plab(periods[q])}: ${s.v[q]} of ${plural(tot[q], "measure")}`;
+        rule.setAttribute("x1", f(px)); rule.setAttribute("x2", f(px)); rule.style.display = ""; }; });
+      svg.onmouseleave = () => { rule.style.display = "none"; };
+    }; areaDraw(); }
+    else if ($("heat") && view === "map") {
       // tile map: one square per country, placed roughly where the country lies
       const n = {}; let max = 1;
       P.filter(m => !onOverview || !state.mineral || m.minerals.includes(state.mineral))

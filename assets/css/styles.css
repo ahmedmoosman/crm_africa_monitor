@@ -890,3 +890,29 @@ svg.ribbons{display:block;max-width:100%;height:auto;margin:6px auto 14px;overfl
 .sykey span{display:flex;align-items:center;gap:7px}
 .sykey i{flex:0 0 14px;height:12px;border-radius:2px}
 @media (max-width:700px){.sykey{flex-direction:row;flex-wrap:wrap;gap:6px 16px}.syr{grid-template-columns:40px 1fr 96px}}
+
+/* overview, first card: measures over time as a stacked area, one band per country, names at the right edge.
+   Seven band colours, one per country, chosen to stay apart for normal and colour-blind vision in both themes; the rest share a grey. */
+:root{--k0:#7a3e1e;--k1:#5fa5a0;--k2:#1f5a73;--k3:#b09a3a;--k4:#a06a8f;--k5:#2b2f55;--k6:#5d7a3a;--kx:#c9c4bd}
+body.quarto-dark{--k0:#d99060;--k1:#98d4d3;--k2:#3f8fb3;--k3:#dccb5e;--k4:#8f5f80;--k5:#a3a8e0;--k6:#5f8046;--kx:#5a544e}
+svg.sa{display:block;max-width:100%;height:auto;overflow:visible}
+.sa .lay{stroke:var(--tag);stroke-width:1.2;stroke-linejoin:round;transition:opacity .2s}
+.sa .lay[data-k],.sa .sal[data-k]{cursor:pointer}
+.sa.hl .lay:not(.on),.sa.sel:not(.hl) .lay:not(.cur){opacity:.2}
+.sa.hl .sal:not(.on),.sa.hl .sald:not(.on),.sa.sel:not(.hl) .sal:not(.cur),.sa.sel:not(.hl) .sald:not(.cur){opacity:.4}
+.sa .sag{stroke:var(--line);stroke-width:1}
+.sa .sab{stroke:var(--ink2);stroke-width:1}
+.sa .sat{font-size:12px;fill:var(--ink2)}
+.sa .sayr{font:600 13px var(--head);fill:var(--ink)}
+.sa .sah{font-family:var(--head);font-weight:400;fill:var(--ink);paint-order:stroke;stroke:var(--tag);stroke-width:5px;stroke-linejoin:round}
+.sa .sah .b{font-weight:700}
+.sa .sal{transition:opacity .2s}
+.sa .sal .sn{font-weight:700}
+.sa .sal .sc{fill:var(--ink)}
+.sa .sal.cur .sn{text-decoration:underline}
+.sa .sal:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+.sa .sald{fill:none;stroke-width:1;transition:opacity .2s}
+.sa .sax{stroke:var(--ink);stroke-width:1;stroke-dasharray:2 3;opacity:.5;pointer-events:none}
+#heat svg.sa+.meta{margin:10px 0 0;font-size:12px}
+@keyframes safade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:no-preference){svg.sa.play .lays{animation:rbunroll 1.1s cubic-bezier(.4,0,.2,1)}svg.sa.play .labs{animation:safade .5s .8s both}}

@@ -22,7 +22,7 @@ description: "What governments in 15 African mining countries are doing about cr
   </div>
   <div class="heatcard">
     <div class="hchead"><h2>Where the measures are</h2>
-      <div class="seg small" id="heatView" role="group" aria-label="View"><button type="button" data-v="grid">By mineral</button><button type="button" data-v="map">Map</button></div></div>
+      <div class="seg small" id="heatView" role="group" aria-label="View"><button type="button" data-v="time">Over time</button><button type="button" data-v="grid">By mineral</button><button type="button" data-v="map">Map</button></div></div>
     <div class="scroll" id="heat"></div>
   </div>
 </div>
