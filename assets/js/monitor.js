@@ -293,9 +293,13 @@
         const series = rank.filter(i => totals[i]).map(i => ({ i, name: AREAS[i], v: new Array(N).fill(0) })), S = series.length, band = {};
         series.forEach((s, j) => { band[s.name] = j; });
         rows.forEach(m => { const q = at[pkey(m.first_reported.slice(0, 7))]; if (q !== undefined && band[m.area] !== undefined) series[band[m.area]].v[q]++; });
-        const tot = periods.map((_, q) => series.reduce((t, s) => t + s.v[q], 0)), max = Math.max(1, ...tot);
+        // the bands follow a three-month average (a month counted twice, with the one before and the one after), so that
+        // one busy month does not break the picture into spikes; the tooltips keep each month's own count
+        const SM = 3, half = (SM - 1) / 2;
+        series.forEach(s => { s.sv = s.v.map((_, q) => { let t = 0, k = 0; for (let d = -half; d <= half; d++) if (s.v[q + d] !== undefined) { const w = half + 1 - Math.abs(d); t += s.v[q + d] * w; k += w; } return t / k; }); });
+        const tot = periods.map((_, q) => series.reduce((t, s) => t + s.v[q], 0)), stot = periods.map((_, q) => series.reduce((t, s) => t + s.sv[q], 0)), max = Math.max(1, ...stot);
         const lo = series.map(() => []), hi = series.map(() => []);
-        for (let q = 0; q < N; q++) { let acc = 0; for (let j = S - 1; j >= 0; j--) { lo[j][q] = acc; acc += series[j].v[q]; hi[j][q] = acc; } }
+        for (let q = 0; q < N; q++) { let acc = 0; for (let j = S - 1; j >= 0; j--) { lo[j][q] = acc; acc += series[j].sv[q]; hi[j][q] = acc; } }
         const fs = 13, LD = small ? 16 : 28, L = 28, T = 28, B = 28, PH = small ? 230 : Math.round(Math.min(340, Math.max(280, W * .34)));
         const est = (t, size, bold) => t.length * size * (bold ? .6 : .54), share = s => pct(totals[s.i], total) + "%";
         // on a phone the names would leave no room for the plot: each band ends in its share alone, and the list underneath is the key
@@ -303,7 +307,15 @@
         const PW = W - L - LD - LW, xe = L + PW, H = T + PH + B, f = v => v.toFixed(1), X = q => L + q * PW / e, Y = v => T + PH - v / (max * 1.02) * PH;
         const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find(s => max / s <= 4.5) || 1000, ticks = [];
         for (let v = step; v <= max; v += step) ticks.push(v);
-        const path = j => "M" + periods.map((_, q) => `${f(X(q))} ${f(Y(hi[j][q]))}`).join("L") + "L" + periods.map((_, q) => `${f(X(q))} ${f(Y(lo[j][q]))}`).reverse().join("L") + "Z";
+        // each edge is a smooth curve through its points that never overshoots them (a monotone cubic, written as Bezier segments)
+        const curve = pts => { const n = pts.length, d = [], m = []; let out = "";
+          for (let k = 0; k < n - 1; k++) d[k] = (pts[k + 1][1] - pts[k][1]) / (pts[k + 1][0] - pts[k][0]);
+          for (let k = 0; k < n; k++) m[k] = !k ? d[0] : k === n - 1 ? d[n - 2] : d[k - 1] * d[k] <= 0 ? 0 : 2 * d[k - 1] * d[k] / (d[k - 1] + d[k]);
+          for (let k = 0; k < n - 1; k++) { const dx = (pts[k + 1][0] - pts[k][0]) / 3;
+            out += `C${f(pts[k][0] + dx)} ${f(pts[k][1] + m[k] * dx)} ${f(pts[k + 1][0] - dx)} ${f(pts[k + 1][1] - m[k + 1] * dx)} ${f(pts[k + 1][0])} ${f(pts[k + 1][1])}`; }
+          return out; };
+        const path = j => { const up = periods.map((_, q) => [X(q), Y(hi[j][q])]), down = periods.map((_, q) => [X(q), Y(lo[j][q])]).reverse();
+          return `M${f(up[0][0])} ${f(up[0][1])}${curve(up)}L${f(down[0][0])} ${f(down[0][1])}${curve(down)}Z`; };
         // names at the right edge, each level with the middle of its band where there is room, pushed apart where there is not
         const gap = fs + 5, mid = series.map((_, j) => (Y(hi[j][e]) + Y(lo[j][e])) / 2), ys = [...mid];
         for (let j = 1; j < S; j++) ys[j] = Math.max(ys[j], ys[j - 1] + gap);
@@ -319,11 +331,11 @@
         [...AREAS[rank[0]].split(" ").map(w => [w, 1]), ...`is the lever pulled most: ${pct(totals[rank[0]], total)}% of measures.`.split(" ").map(w => [w, 0])].forEach(([w, b]) => {
           const ww = est(w + " ", hfs, b); if (hw + ww > hmax && hl[hl.length - 1].length) { hl.push([]); hw = 0; } hl[hl.length - 1].push([w, b]); hw += ww; });
         const hbot = hy + (hl.length - 1) * hlh + 10;
-        headIn = !small && periods.every((_, q) => X(q) - PW / e > hx + hmax + 12 || Y(tot[q]) > hbot + 10);
+        headIn = !small && periods.every((_, q) => X(q) - PW / e > hx + hmax + 12 || Y(stot[q]) > hbot + 10);
         const head = !headIn ? "" : `<text class="sah" x="${hx}" y="${hy}">${hl.map((ln, k) => `<tspan x="${hx}" dy="${k ? hlh : 0}">${ln.map(([w, b]) => (b ? `<tspan class="b">${esc(w)}</tspan>` : esc(w))).join(" ")}</tspan>`).join("")}</text>`;
         area = { series, tot, periods, plab, X, W, L, PW, e, LW };
-        chart = `<svg class="sa" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(`Measures first reported per month, by policy area. ${series.map(s => `${s.name} ${totals[s.i]}`).join(", ")}.`)}">
-          <text class="sat" x="0" y="${T - 13}">Measures first reported per month</text>
+        chart = `<svg class="sa" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(`Measures first reported per month, three-month average, by policy area. ${series.map(s => `${s.name} ${totals[s.i]}`).join(", ")}.`)}">
+          <text class="sat" x="0" y="${T - 13}">${small ? "Measures per month, 3-month average" : "Measures first reported per month, three-month average"}</text>
           ${ticks.map(v => `<line class="sag" x1="${L}" x2="${f(xe)}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text class="sat" x="${L - 7}" y="${f(Y(v))}" dy=".35em" text-anchor="end">${v}</text>`).join("")}
           <g class="lays">${series.map((s, j) => `<path class="lay" data-i="${s.i}" data-j="${j}" data-go="${go(s.i)}" d="${path(j)}" style="fill:var(--a${s.i})" data-tip="${esc(whole(s))}"/>`).join("")}</g>
           <line class="sab" x1="${L}" x2="${f(xe)}" y1="${f(Y(0))}" y2="${f(Y(0))}"/>
@@ -344,7 +356,7 @@
           <span class="anum">${pct(totals[i], total)}% <small>[${totals[i]}]</small></span>
           <span class="achips">${V.instruments.filter(x => x.area === AREAS[i]).map(x => { const q = rows.filter(m => m.instrument === x.name).length;
             return `<a class="tag" href="${link({ instrument: x.name, country: c })}" data-tip="${esc(x.desc)}">${esc(x.name)} <small>[${q}]</small></a>`; }).join("")}</span></div>`).join("")}</div>
-        <p class="meta anote">${n > 1 ? `Each band is a policy area: its height is the measures first reported that month, and the area with the most measures sits on top. Later years are covered by far more sources, so part of the rise is coverage, not policy. Measures first reported: ${years.map(y => `${per[y].length} in ${y}`).join(", ").replace(/, ([^,]*)$/, " and $1")}. Each is counted once, in its first month; the "Reported in" filter also counts later coverage, so its totals are higher.${dropped ? " The month in progress is left out." : ""} ${small ? "The colours are named in the list below. " : ""}Point at a row below to pick out its band; select` : "Each colour is a policy area. Select"} a band or a name to read the measures.</p>`;
+        <p class="meta anote">${n > 1 ? `Each band is a policy area, and the area with the most measures sits on top. Its height is the measures first reported per month, averaged over three months (the month itself counted twice, with the one before and the one after) so that the shape is easier to follow; point at a band for a month's own count. Later years are covered by far more sources, so part of the rise is coverage, not policy. Measures first reported: ${years.map(y => `${per[y].length} in ${y}`).join(", ").replace(/, ([^,]*)$/, " and $1")}. Each is counted once, in its first month; the "Reported in" filter also counts later coverage, so its totals are higher.${dropped ? " The month in progress is left out." : ""} ${small ? "The colours are named in the list below. " : ""}Point at a row below to pick out its band; select` : "Each colour is a policy area. Select"} a band or a name to read the measures.</p>`;
       if (area && !fit) {                                            // the room kept for the names is an estimate: measure them once drawn, and draw again if it was off
         const need = Math.ceil(Math.max(...[...$("levers").querySelectorAll("svg.sa .sal")].map(t => t.getBBox().width))) + 4;
         if (need > 12 && Math.abs(need - area.LW) > 6) { drawLevers(need); return; } }
