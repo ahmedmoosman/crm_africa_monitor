@@ -810,13 +810,27 @@
 
     const drawMarket = () => {
       const what = mode ? "reserves" : "production";
-      const list = Object.keys(U).map(x => {
-        const parts = Object.keys(U[x].c).map(k => ({ k, s: share(x, k, mode) })).filter(p => p.s != null).sort((a, b) => b.s - a.s);
+      const ranked = md => Object.keys(U).map(x => {
+        const parts = Object.keys(U[x].c).map(k => ({ k, s: share(x, k, md) })).filter(p => p.s != null).sort((a, b) => b.s - a.s);
         return { x, parts, total: parts.reduce((t, p) => t + p.s, 0) };
       }).filter(o => o.parts.length).sort((a, b) => b.total - a.total);
+      // a mineral with production figures but no reserve share keeps a card in the Reserves view, so that it is not read as absent
+      const list = ranked(mode), missing = mode ? ranked(0).map(o => o.x).filter(x => !list.some(o => o.x === x)) : [];
+      const and = a => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0]), low = x => esc(x.toLowerCase());
+      const foot = x => { const ms = M.filter(m => m.minerals.includes(x)), controls = ms.filter(m => m.area === "Trade").length;
+        return `${MIN[x] && MIN[x].uses.length ? `<div class="mkc-feeds"><span>Feeds</span> ${MIN[x].uses.map(i => esc(SECTORS[i])).join(" · ")}</div>` : ""}
+          <div class="mkc-pol"><span>Measures <b>[${ms.length}]</b></span><span>Export controls <b>[${controls}]</b></span></div>`; };
+      const bare = x => `<a class="mkc nores" href="${link({ mineral: x })}">
+          <div class="mkc-top"><span class="sym">${sym(x)}</span><b>${esc(x)}</b></div>
+          <div class="mkc-none"><b>No reserve share</b>The USGS gives no firm world total for these reserves.</div>
+          ${foot(x)}</a>`;
+      // the finding, stated first: the minerals of which the monitored countries hold more than half
+      const who = Object.keys(ALL_NAMES).length, over = list.filter(o => o.total > 50), least = Math.min(...over.map(o => o.total));
+      const lead = over.length ? `The ${who} countries ${mode ? "hold" : "mine"} <b>more than ${least >= 200 / 3 ? "two-thirds" : "half"}</b> of the world's ${mode ? "reserves of " : ""}${and(over.map(o => low(o.x)))}.`
+        : list.length ? `The ${who} countries ${mode ? "hold" : "mine"} <b>${fmtShare(list[0].total)}</b> of the world's ${low(list[0].x)}${mode ? " reserves" : ""}.` : "";
+      const note = missing.length ? `<p class="meta mknote">No reserve share for ${and(missing.map(low))}: the USGS gives their world reserves only as a lower bound ("more than"), or not at all, so a share cannot be worked out.</p>` : "";
       // one card per mineral: 100 squares are the world total, coloured squares the monitored countries (largest holder darkest)
-      $("market").innerHTML = `<div class="mkgrid">${list.map(({ x, parts, total }) => {
-        const ms = M.filter(m => m.minerals.includes(x)), controls = ms.filter(m => m.area === "Trade").length;
+      $("market").innerHTML = `${lead ? `<p class="cooplead">${lead}</p>` : ""}<div class="mkgrid">${list.map(({ x, parts, total }) => {
         let left = Math.min(100, Math.max(1, Math.round(total)));
         const cells = parts.map((p, i) => { const k = Math.min(left, Math.max(i ? 0 : 1, Math.round(p.s))); left -= k; return { p, i, k }; });
         const sq = cells.map(c => Array.from({ length: c.k }, () => `<i class="s${Math.min(c.i, 2)}" data-tip="${esc(ALL_NAMES[c.p.k])}: ${fmtShare(c.p.s)} of world ${what} (${big(U[x].c[c.p.k][mode])} ${U[x].unit})"></i>`).join("")).join("");
@@ -826,9 +840,8 @@
           <div class="mkc-num">${fmtShare(total)}<span class="meta">of world ${what}</span></div>
           <div class="mkw">${sq}${"<i></i>".repeat(100 - used)}</div>
           <div class="mkc-lab">${parts.slice(0, 3).map((p, i) => `<span><i class="s${Math.min(i, 2)}"></i>${esc(ALL_NAMES[p.k])} <b>${fmtShare(p.s)}</b></span>`).join("")}${parts.length > 3 ? `<span>+${parts.length - 3} more</span>` : ""}</div>
-          ${MIN[x] && MIN[x].uses.length ? `<div class="mkc-feeds"><span>Feeds</span> ${MIN[x].uses.map(i => esc(SECTORS[i])).join(" · ")}</div>` : ""}
-          <div class="mkc-pol"><span>Measures <b>[${ms.length}]</b></span><span>Export controls <b>[${controls}]</b></span></div></a>`;
-      }).join("")}</div>`;
+          ${foot(x)}</a>`;
+      }).join("")}${missing.map(bare).join("")}</div>${note}`;
       document.querySelectorAll("#mkMode button").forEach((b, i) => { b.classList.toggle("on", i === mode); b.setAttribute("aria-pressed", i === mode); });
     };
     document.querySelectorAll("#mkMode button").forEach((b, i) => { b.onclick = () => { mode = i; drawMarket(); }; });
