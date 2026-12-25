@@ -582,18 +582,19 @@
       const pm = months[peak], pcx = X(pm) + s / 2, left = pcx > W * .5, nx = left ? pcx - 34 : pcx + 34, ny = bottom + 30;
       const peakNote = !total ? "" : `<text class="tnote" x="${f(nx)}" y="${ny}" text-anchor="${left ? "end" : "start"}"><tspan class="tnb">${name(pm, "long")}${many ? " " + pm.slice(0, 4) : ""}</tspan>
           <tspan x="${f(nx)}" dy="15">${plural(max, "measure")}, the busiest month</tspan></text>${arrow(nx + (left ? 7 : -7), ny + 2, pcx, Y(pm) + sh + 5, left ? 1 : -1)}`;
-      const tx = L + Math.min(c * 1.55, 70), thinNote = !thin ? "" : `<text class="tnote" x="${f(tx)}" y="18"><tspan class="tnb">Thinner coverage before ${years[years.length - 1]}</tspan>
-          <tspan x="${f(tx)}" dy="15">fewer sources, so they undercount</tspan></text>${arrow(tx - 7, 22, L + s * .82, T - 5, 1)}`;
+      const po = years.filter(y => pressOnly.includes(y));            // the years shown that rest on the press alone
+      const tx = L + Math.min(c * 1.55, 70), thinNote = !thin ? "" : `<text class="tnote" x="${f(tx)}" y="18"><tspan class="tnb">${po.length ? "Coverage thins going back" : `Thinner coverage before ${years[years.length - 1]}`}</tspan>
+          <tspan x="${f(tx)}" dy="15">${po.length ? `${po[0]}${po.length > 1 ? "–" + po[po.length - 1] : ""} press only, so ${po.length > 1 ? "they undercount" : "it undercounts"}` : "fewer sources, so they undercount"}</tspan></text>${arrow(tx - 7, 22, L + s * .82, T - 5, 1)}`;
       $("time").innerHTML = `<p class="cooplead">${lead}</p>
         <svg class="cal" viewBox="0 0 ${f(W)} ${f(H)}" role="img" aria-label="Measures first reported each month, a row per year">
           <defs><marker id="tarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="tarrhead"/></marker></defs>
           ${["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"].map((m, i) => `<text class="ttick" x="${f(L + i * c + s / 2)}" y="${T - 9}" text-anchor="middle">${m}</text>`).join("")}
-          ${years.map((y, yi) => `<text class="tyr${pressOnly.includes(y) ? " po" : ""}" x="0" y="${f(T + yi * ch + sh / 2 + 5)}">${y}${pressOnly.includes(y) ? "*" : ""}</text>`).join("")}
+          ${years.map((y, yi) => `<text class="tyr${pressOnly.includes(y) ? " po" : ""}" x="0" y="${f(T + yi * ch + sh / 2 + 5)}">${y}</text>`).join("")}
           ${months.map((mo, i) => { const v = perMonth[i], part = mo === building;
             return `<rect class="cc${part ? " part" : ""}${i === peak && total ? " peak" : ""}" x="${f(X(mo))}" y="${f(Y(mo))}" width="${f(s)}" height="${f(sh)}" rx="${f(Math.min(5, s * .12))}" style="${part ? `stroke:${tone(v || 1)}` : `fill:${tone(v)}`}"
               data-tip="${name(mo, "long")} ${mo.slice(0, 4)}: ${plural(v, "measure")} first reported${part ? " so far (month in progress)" : ""}"/>`; }).join("")}
           ${thinNote}${peakNote}</svg>
-        <div class="hlegend callegend"><span>fewer<i class="lg ramp"></i>more in the month</span>${months.includes(building) ? '<span><i class="lg open sq"></i>Month in progress</span>' : ""}${years.some(y => pressOnly.includes(y)) ? "<span>* Press only: no official sources collected</span>" : ""}</div>`;
+        <div class="hlegend callegend"><span>fewer<i class="lg ramp"></i>more in the month</span>${months.includes(building) ? '<span><i class="lg open sq"></i>Month in progress</span>' : ""}</div>`;
     }
 
     if ($("top")) {
