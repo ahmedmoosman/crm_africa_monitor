@@ -17,7 +17,7 @@ website:
   favicon: assets/img/favicon.svg
   navbar:
     left:
-      - text: Overview
+      - text: Home
         href: index.qmd
       - text: Markets
         href: industries.qmd

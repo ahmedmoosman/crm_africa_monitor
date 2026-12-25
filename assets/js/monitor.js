@@ -494,7 +494,8 @@
       $("leverage").querySelectorAll("svg [data-go]").forEach(el => { el.onclick = () => { location.href = el.dataset.go; }; el.onkeydown = e => { if (e.key === "Enter") location.href = el.dataset.go; }; });
     }
     if ($("bPartner")) {
-      // a flow: foreign partners on the left, and on the right the countries they deal with (or, for one country, the policy areas)
+      // a flow: the countries on the left (or, for one country, the policy areas), and on the right the foreign partners they deal with.
+      // In the code below L* and l are the partners and R* and r the countries, whichever side they are drawn on: PX and CX place them.
       const tally = {}; rows.forEach(m => partnersOf(m).forEach(p => { tally[p] = (tally[p] || 0) + 1; }));
       const P = Object.keys(tally).sort((x, y) => tally[y] - tally[x]).slice(0, 8);
       const rightOf = m => (c ? m.area : m.country), rt = {}, cell = {};
@@ -507,23 +508,23 @@
       const tot = P.reduce((t, p) => t + tally[p], 0), np = rows.filter(m => partnersOf(m).length).length, rm = {};   // np: measures that name a partner
       rows.forEach(m => { if (partnersOf(m).some(p => P.includes(p))) { const r0 = rightOf(m), r = R.includes(r0) ? r0 : "Other"; rm[r] = (rm[r] || 0) + 1; } });
       const rName = r => (c || r === "Other" ? (r === "Other" ? "Other countries" : r) : NAMES[r]);
-      const W = 1000, H = 60 + Math.max(P.length, R.length) * 44, T = 34, G = 10, LX = 250, RX = 750, BW = 12;
+      const W = 1000, H = 60 + Math.max(P.length, R.length) * 44, T = 34, G = 10, CX = 250, PX = 750, BW = 12;
       const k = (H - T - 14 - G * (Math.max(P.length, R.length) - 1)) / (tot || 1);
       const place = (keys, size) => { const span = keys.reduce((t, x) => t + size(x) * k, 0) + G * (keys.length - 1); let y = T + (H - T - 14 - span) / 2; return keys.map(x => { const o = { key: x, y, h: size(x) * k, at: y }; y += o.h + G; return o; }); };
       const Ln = place(P, p => tally[p]), Rn = place(R, r => rt[r]), rIdx = Object.fromEntries(Rn.map(n => [n.key, n]));
       const ribbons = Ln.map(l => `<g class="fg">${Rn.map(rn => { const n = cell[l.key + "|" + rn.key]; if (!n) return ""; const h = n * k, y0 = l.at, y1 = rIdx[rn.key].at; l.at += h; rIdx[rn.key].at += h;
-        const x0 = LX + BW, x1 = RX, mx = (x0 + x1) / 2, f = v => v.toFixed(1);
+        const x0 = PX, x1 = CX + BW, mx = (x0 + x1) / 2, f = v => v.toFixed(1);
         return `<path class="fl" d="M${x0} ${f(y0)}C${mx} ${f(y0)} ${mx} ${f(y1)} ${x1} ${f(y1)}V${f(y1 + h)}C${mx} ${f(y1 + h)} ${mx} ${f(y0 + h)} ${x0} ${f(y0 + h)}Z"
           data-go="${link(rn.key === "Other" ? { q: l.key } : c ? { q: l.key, country: c, area: rn.key } : { q: l.key, country: rn.key })}" data-tip="${esc(l.key)} and ${esc(rName(rn.key))}: ${pct(n, np)}% [${plural(n, "measure")}]"/>`; }).join("")}
-        <rect class="fnode" x="${LX}" y="${l.y.toFixed(1)}" width="${BW}" height="${Math.max(l.h, 1.5).toFixed(1)}" rx="3"/>
-        <text class="flab" x="${LX - 12}" y="${(l.y + l.h / 2 + 5).toFixed(1)}" text-anchor="end" data-go="${link({ q: l.key, country: c })}"><tspan class="atb">${esc(l.key)}</tspan> · ${pct(tally[l.key], np)}% [${tally[l.key]}]</text></g>`).join("");
+        <rect class="fnode" x="${PX}" y="${l.y.toFixed(1)}" width="${BW}" height="${Math.max(l.h, 1.5).toFixed(1)}" rx="3"/>
+        <text class="flab" x="${PX + BW + 12}" y="${(l.y + l.h / 2 + 5).toFixed(1)}" data-go="${link({ q: l.key, country: c })}"><tspan class="atb">${esc(l.key)}</tspan> · ${pct(tally[l.key], np)}% [${tally[l.key]}]</text></g>`).join("");
       $("bPartner").innerHTML = !P.length ? '<p class="meta">No foreign partner is named in this selection.</p>' : `
         <p class="cooplead">${P[1] && tally[P[1]] === tally[P[0]] ? `<b>${esc(P[0])}</b> and <b>${esc(P[1])}</b> are named most often: each in ${pct(tally[P[0]], np)}% of the ${plural(np, "measure")} that name a foreign partner.` : `<b>${esc(P[0])}</b> is named most often: in ${pct(tally[P[0]], np)}% of the ${plural(np, "measure")} that name a foreign partner.`}</p>
-        <div class="scroll"><svg class="flow" viewBox="0 0 ${W} ${H}" role="img" aria-label="Foreign partners and ${c ? "the policy areas" : "the countries"} they are named in">
-          <text class="fhead" x="${LX + BW}" y="16" text-anchor="end">Foreign partner</text><text class="fhead" x="${RX}" y="16">${c ? "Policy area" : "Country"}</text>
+        <div class="scroll"><svg class="flow" viewBox="0 0 ${W} ${H}" role="img" aria-label="${c ? "Policy areas" : "Countries"} and the foreign partners named in their measures">
+          <text class="fhead" x="${CX + BW}" y="16" text-anchor="end">${c ? "Policy area" : "Country"}</text><text class="fhead" x="${PX}" y="16">Foreign partner</text>
           ${ribbons}
-          ${Rn.map(n => `<rect class="fnode r" x="${RX}" y="${n.y.toFixed(1)}" width="${BW}" height="${Math.max(n.h, 1.5).toFixed(1)}" rx="3"/>
-            <text class="flab" x="${RX + BW + 12}" y="${(n.y + n.h / 2 + 5).toFixed(1)}" ${n.key === "Other" ? "" : `data-go="${link(c ? { area: n.key, country: c } : { country: n.key })}"`}><tspan class="atb">${esc(rName(n.key))}</tspan> · ${pct(rm[n.key] || 0, np)}% [${rm[n.key] || 0}]</text>`).join("")}
+          ${Rn.map(n => `<rect class="fnode r" x="${CX}" y="${n.y.toFixed(1)}" width="${BW}" height="${Math.max(n.h, 1.5).toFixed(1)}" rx="3"/>
+            <text class="flab" x="${CX - 12}" y="${(n.y + n.h / 2 + 5).toFixed(1)}" text-anchor="end" ${n.key === "Other" ? "" : `data-go="${link(c ? { area: n.key, country: c } : { country: n.key })}"`}><tspan class="atb">${esc(rName(n.key))}</tspan> · ${pct(rm[n.key] || 0, np)}% [${rm[n.key] || 0}]</text>`).join("")}
         </svg></div>
         <p class="meta anote">A thicker ribbon means more measures. Percentages are shares of the ${plural(np, "measure")} that name a foreign partner; a measure can name several partners, so they can add to more than 100%. Only the top ${Math.min(8, P.length)} partners are drawn. Select a ribbon to read its measures.</p>`;
     }
