@@ -1,6 +1,6 @@
 ---
 pagetitle: "Markets"
-description: "How much of the world's supply of each critical mineral 15 African countries mine, where their governments are most active, and which industries depend on it."
+description: "How much of the world's supply of each critical mineral 20 African countries mine, where their governments are most active, and which industries depend on it."
 ---
 
 ```{=html}

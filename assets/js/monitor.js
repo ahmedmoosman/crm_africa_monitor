@@ -38,7 +38,8 @@
   /** A native select is as wide as its longest option: size an inline one to the chosen option. */
   /** Tile map positions [column, row], a rough sketch of where each country lies. */
   const TILES = { MA: [2, 1], ML: [2, 2], GN: [1, 3], GH: [2, 3], NG: [3, 3], GA: [3, 4], CD: [4, 4], TZ: [5, 4], ZM: [4, 5], MZ: [5, 5],
-    NA: [2, 6], BW: [3, 6], ZW: [4, 6], MG: [6, 6], ZA: [3, 7] };
+    NA: [2, 6], BW: [3, 6], ZW: [4, 6], MG: [6, 6], ZA: [3, 7],
+    NE: [3, 2], CI: [1, 4], RW: [5, 3], AO: [3, 5], MW: [5, 6] };
 
   function fitSelect(el) {
     const probe = document.createElement("span");
@@ -850,7 +851,7 @@
     // scatter: share of world production against number of measures, one circle per country and mineral.
     // Colour is the mineral; size is the tonnage mined, on a log scale because tonnages span seven orders of magnitude.
     // Thirteen hues cannot all be told apart, so larger circles also carry the mineral's symbol and the key picks one mineral out.
-    const HUES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#8a5a33", "#0f6b7a", "#7b8794", "#8a9a00", "#a3236b"];
+    const HUES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647", "#8a5a33", "#0f6b7a", "#7b8794", "#8a9a00", "#a3236b", "#b39ddb"];
     const TONNES = { t: 1, kt: 1e3, "kg platinum": 1e-3 };
     const names = Object.keys(U), hue = x => HUES[names.indexOf(x) % HUES.length];
     const radius = t => 5 + Math.max(0, Math.min(1, (Math.log10(t) - 1) / 7.2)) * 15;
