@@ -565,7 +565,7 @@
       // drawn at the width it is shown at, so the text keeps its size on a phone
       const W = Math.max(340, Math.min(1000, ($("time").clientWidth || 1040) - 40)), L = 58;
       const c = Math.min(70, (W - L - 4) / 12), g = Math.max(3, c * .09), s = c - g, f = v => v.toFixed(1);
-      const ch = Math.max(c, 36), sh = ch - g;   // on a phone the squares grow a little taller, so a year and its total fit beside them
+      const ch = c, sh = s;
       const col = mo => +mo.slice(5, 7) - 1, row = mo => years.indexOf(mo.slice(0, 4));
       const thin = many && total && row(months[peak]) >= years.length / 2;    // the early years look quiet partly because fewer sources reach back
       const T = thin ? 82 : 30, bottom = T + years.length * ch, H = bottom + (total ? 58 : 10);
@@ -587,13 +587,12 @@
         <svg class="cal" viewBox="0 0 ${f(W)} ${f(H)}" role="img" aria-label="Measures first reported each month, a row per year">
           <defs><marker id="tarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="tarrhead"/></marker></defs>
           ${["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"].map((m, i) => `<text class="ttick" x="${f(L + i * c + s / 2)}" y="${T - 9}" text-anchor="middle">${m}</text>`).join("")}
-          ${years.map((y, yi) => `<text class="tyr" x="0" y="${f(T + yi * ch + sh / 2 + (many ? -1 : 5))}">${y}</text>${many ? `<text class="ttick" x="0" y="${f(T + yi * ch + sh / 2 + 15)}">${perYear[yi]}</text>` : ""}`).join("")}
+          ${years.map((y, yi) => `<text class="tyr" x="0" y="${f(T + yi * ch + sh / 2 + 5)}">${y}</text>`).join("")}
           ${months.map((mo, i) => { const v = perMonth[i], part = mo === building;
             return `<rect class="cc${part ? " part" : ""}${i === peak && total ? " peak" : ""}" x="${f(X(mo))}" y="${f(Y(mo))}" width="${f(s)}" height="${f(sh)}" rx="${f(Math.min(5, s * .12))}" style="${part ? `stroke:${tone(v || 1)}` : `fill:${tone(v)}`}"
               data-tip="${name(mo, "long")} ${mo.slice(0, 4)}: ${plural(v, "measure")} first reported${part ? " so far (month in progress)" : ""}"/>`; }).join("")}
           ${thinNote}${peakNote}</svg>
-        <div class="hlegend"><span><i class="lg ramp"></i>fewer → more in the month</span>${months.includes(building) ? '<span><i class="lg open sq"></i>Month in progress</span>' : ""}
-          <span>Each square is one month${many ? "; the number under a year is its total" : ""}. Point at a square for its number.</span></div>`;
+        <div class="hlegend callegend"><span>fewer<i class="lg ramp"></i>more in the month</span>${months.includes(building) ? '<span><i class="lg open sq"></i>Month in progress</span>' : ""}</div>`;
     }
 
     if ($("top")) {

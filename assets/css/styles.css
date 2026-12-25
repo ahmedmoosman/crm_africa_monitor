@@ -909,3 +909,6 @@ svg.cal{display:block;width:100%;height:auto;overflow:visible}
 .cal .tarrow{fill:none;stroke:var(--ink);stroke-width:1.1}
 .cal .tarrhead{fill:var(--ink)}
 .hlegend .lg.open.sq{border-radius:3px;border-style:dashed}
+.callegend{justify-content:center;margin-top:10px}
+.callegend span{white-space:nowrap}
+.callegend .lg.ramp{width:min(260px,32vw);height:12px;margin:0 6px;background:linear-gradient(90deg,color-mix(in srgb,var(--data) 30%,var(--surface)),var(--data) 55%,color-mix(in srgb,var(--ink) 45%,var(--data)))}
