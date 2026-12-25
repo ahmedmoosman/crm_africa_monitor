@@ -562,6 +562,7 @@
       const perYear = years.map(y => perMonth.reduce((t, n, i) => t + (months[i].startsWith(y) ? n : 0), 0));
       const top = perYear.indexOf(Math.max(...perYear));
       const building = (DATA.stats.built || "").slice(0, 7);          // the month the data was built in is incomplete
+      const pressOnly = DATA.stats.press_only || [];                  // years with no official publications collected
       // drawn at the width it is shown at, so the text keeps its size on a phone
       const W = Math.max(340, Math.min(1000, ($("time").clientWidth || 1040) - 40)), L = 58;
       const c = Math.min(70, (W - L - 4) / 12), g = Math.max(3, c * .09), s = c - g, f = v => v.toFixed(1);
@@ -587,12 +588,12 @@
         <svg class="cal" viewBox="0 0 ${f(W)} ${f(H)}" role="img" aria-label="Measures first reported each month, a row per year">
           <defs><marker id="tarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="tarrhead"/></marker></defs>
           ${["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"].map((m, i) => `<text class="ttick" x="${f(L + i * c + s / 2)}" y="${T - 9}" text-anchor="middle">${m}</text>`).join("")}
-          ${years.map((y, yi) => `<text class="tyr" x="0" y="${f(T + yi * ch + sh / 2 + 5)}">${y}</text>`).join("")}
+          ${years.map((y, yi) => `<text class="tyr${pressOnly.includes(y) ? " po" : ""}" x="0" y="${f(T + yi * ch + sh / 2 + 5)}">${y}${pressOnly.includes(y) ? "*" : ""}</text>`).join("")}
           ${months.map((mo, i) => { const v = perMonth[i], part = mo === building;
             return `<rect class="cc${part ? " part" : ""}${i === peak && total ? " peak" : ""}" x="${f(X(mo))}" y="${f(Y(mo))}" width="${f(s)}" height="${f(sh)}" rx="${f(Math.min(5, s * .12))}" style="${part ? `stroke:${tone(v || 1)}` : `fill:${tone(v)}`}"
               data-tip="${name(mo, "long")} ${mo.slice(0, 4)}: ${plural(v, "measure")} first reported${part ? " so far (month in progress)" : ""}"/>`; }).join("")}
           ${thinNote}${peakNote}</svg>
-        <div class="hlegend callegend"><span>fewer<i class="lg ramp"></i>more in the month</span>${months.includes(building) ? '<span><i class="lg open sq"></i>Month in progress</span>' : ""}</div>`;
+        <div class="hlegend callegend"><span>fewer<i class="lg ramp"></i>more in the month</span>${months.includes(building) ? '<span><i class="lg open sq"></i>Month in progress</span>' : ""}${years.some(y => pressOnly.includes(y)) ? "<span>* Press only: no official sources collected</span>" : ""}</div>`;
     }
 
     if ($("top")) {
