@@ -391,21 +391,10 @@
       // one bar split by stage, in the same teal shades as the ticks below, then a key per stage
       const done = n("In effect"), order = [...steps].reverse(), out = rows.length - steps.reduce((t, s) => t + n(s.name), 0);
       const done1 = rows.filter(m => m.status === "In effect" && m.articles.length === 1).length;          // in effect first, as in the ticks
-      // how far the measures have got: one arrow per stage, as long as the stage is far along the cycle and as thick as its share
-      const SW = Math.max(300, Math.min(1000, ($("stages").clientWidth || 1040) - 40)), SH = SW < 500 ? 104 : 124, ST = 24, sf = v => v.toFixed(1);
-      const cyc = steps.reduce((t, s) => t + n(s.name), 0) || 1, live3 = order.filter(s => n(s.name));
-      let sy = ST;
-      const lanes = `<svg class="stg" viewBox="0 0 ${sf(SW)} ${sf(ST + SH + (live3.length - 1) * 3 + 4)}" role="img" aria-label="Share of measures at each stage: ${order.map(s => `${s.name} ${pct(n(s.name), rows.length)}%`).join(", ")}">
-          ${steps.map(s => `<text class="sh" x="${sf((s.step - .5) * SW / 3)}" y="12" text-anchor="middle">${esc(s.name)}</text>`).join("")}
-          ${[1, 2].map(i => `<line class="gate" x1="${sf(i * SW / 3)}" x2="${sf(i * SW / 3)}" y1="18" y2="${sf(ST + SH + (live3.length - 1) * 3)}"/>`).join("")}
-          ${live3.map(s => { const h = Math.max(7, n(s.name) / cyc * SH), x = s.step * SW / 3, d = Math.min(h / 2, 12), y = sy, p = pct(n(s.name), rows.length); sy += h + 3;
-            const inside = s.step === 3, big = h >= 15, word = s.name.toLowerCase();
-            return `<a href="${link({ stage: s.name, country: c })}"><path class="ln l${s.step}" d="M3 ${sf(y)}H${sf(x - d)}L${sf(x)} ${sf(y + h / 2)}L${sf(x - d)} ${sf(y + h)}H3Q0 ${sf(y + h)} 0 ${sf(y + h - 3)}V${sf(y + 3)}Q0 ${sf(y)} 3 ${sf(y)}Z" data-tip="${esc(s.name)}: ${p}% [${plural(n(s.name), "measure")}]"/>
-              ${inside ? (big ? `<text class="lb in" x="${sf(x - d - 8)}" y="${sf(y + h / 2 + 4.5)}" text-anchor="end">${p}% <tspan class="lbs">${word}</tspan></text>` : "")
-                : `<text class="lb" x="${sf(x + 8)}" y="${sf(y + h / 2 + 4.5)}">${p}% <tspan class="lbs">${word}</tspan></text>`}</a>`; }).join("")}</svg>`;
       $("stages").innerHTML = `<p class="cooplead"><b>${pct(done, rows.length)}%</b> of measures are in effect. ${pct(n("Decided") + n("Proposed"), rows.length)}% are decided or proposed but not yet applied${out ? `, and ${out} ${out > 1 ? "are" : "is"} reversed, lapsed or unclear` : ""}.</p>
         <p class="meta stnote">Stage is the latest one a source reported, not checked against an official gazette. ${pct(done1, done)}% of the measures in effect rest on a single source [${done1} of ${done}].</p>
-        ${lanes}
+        <div class="coopbar">${order.map(s => `<a class="cs st${s.step}" style="flex:${n(s.name)} 1 0" href="${link({ stage: s.name, country: c })}"
+          data-tip="${esc(s.name)}: ${pct(n(s.name), rows.length)}% [${plural(n(s.name), "measure")}]">${n(s.name) / rows.length > .07 ? pct(n(s.name), rows.length) + "%" : ""}</a>`).join("")}</div>
         <div class="coopkeys">${order.map(s => `<a class="coopkey" href="${link({ stage: s.name, country: c })}">
           <span class="ck-name"><i class="tk s${s.step}"></i>${esc(s.name)}</span><span class="ck-num">${pct(n(s.name), rows.length)}% <small>[${n(s.name)}]</small></span><span class="meta">${esc(s.desc)}</span></a>`).join("")}</div>
         ${rest.length ? `<p class="meta">Outside the cycle: ${rest.join(" · ")}</p>` : ""}`;
