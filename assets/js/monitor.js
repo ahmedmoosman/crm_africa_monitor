@@ -553,7 +553,7 @@
     }
 
     if ($("time")) {
-      // lollipop per month: a thin stem and a dot, coloured by height, with arrows pointing at what matters
+      // a calendar: one square per month, a row per year, shaded by the number of measures; arrows point at what matters
       const months = DATA.stats.months.filter(mo => !state.year || mo.startsWith(state.year));
       const perMonth = months.map(mo => rows.filter(m => m.first_reported.slice(0, 7) === mo).length);
       const max = Math.max(1, ...perMonth), peak = perMonth.indexOf(max), total = perMonth.reduce((x, y) => x + y, 0);
@@ -562,41 +562,38 @@
       const perYear = years.map(y => perMonth.reduce((t, n, i) => t + (months[i].startsWith(y) ? n : 0), 0));
       const top = perYear.indexOf(Math.max(...perYear));
       const building = (DATA.stats.built || "").slice(0, 7);          // the month the data was built in is incomplete
-      const W = 1000, H = 360, L = 40, R = 26, T = 64, B = 46, n = months.length;
-      const X = i => L + (i + .5) * (W - L - R) / n, Y = v => H - B - v / (max * 1.06) * (H - B - T);
+      // drawn at the width it is shown at, so the text keeps its size on a phone
+      const W = Math.max(340, Math.min(1000, ($("time").clientWidth || 1040) - 40)), L = 58;
+      const c = Math.min(70, (W - L - 4) / 12), g = Math.max(3, c * .09), s = c - g, f = v => v.toFixed(1);
+      const ch = Math.max(c, 36), sh = ch - g;   // on a phone the squares grow a little taller, so a year and its total fit beside them
+      const col = mo => +mo.slice(5, 7) - 1, row = mo => years.indexOf(mo.slice(0, 4));
+      const thin = many && total && row(months[peak]) >= years.length / 2;    // the early years look quiet partly because fewer sources reach back
+      const T = thin ? 82 : 30, bottom = T + years.length * ch, H = bottom + (total ? 58 : 10);
+      const X = mo => L + col(mo) * c, Y = mo => T + row(mo) * ch;
       // one hue, light to dark: pale for quiet months, the data colour mid-way, near-ink for the busiest
-      const tone = v => { const t = v / max; return t < .5 ? `color-mix(in srgb,var(--data) ${Math.round(38 + 124 * t)}%,var(--surface))` : `color-mix(in srgb,var(--ink) ${Math.round((t - .5) * 90)}%,var(--data))`; };
-      const step = max <= 10 ? 5 : max <= 30 ? 10 : 20, ticks = [];
-      for (let v = step; v <= max; v += step) ticks.push(v);
+      const tone = v => { if (!v) return "color-mix(in srgb,var(--data) 9%,var(--surface))"; const t = v / max; return t < .5 ? `color-mix(in srgb,var(--data) ${Math.round(30 + 140 * t)}%,var(--surface))` : `color-mix(in srgb,var(--ink) ${Math.round((t - .5) * 90)}%,var(--data))`; };
       const arrow = (x1, y1, x2, y2, bend) => { const mx = (x1 + x2) / 2 + bend * (y2 - y1) * .35, my = (y1 + y2) / 2 - bend * (x2 - x1) * .35;
-        return `<path class="tarrow" d="M${x1.toFixed(1)} ${y1.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" marker-end="url(#tarr)"/>`; };
+        return `<path class="tarrow" d="M${f(x1)} ${f(y1)} Q${f(mx)} ${f(my)} ${f(x2)} ${f(y2)}" marker-end="url(#tarr)"/>`; };
       const lead = !total ? "No measures were first reported in this period."
         : many ? `<b>${perYear[top]} of ${total}</b> measures were first reported in ${years[top]}. Earlier years are covered more thinly, so part of the rise is coverage, not policy.`
         : `<b>${name(months[peak], "long")}</b> was the busiest month of ${years[0]}, with ${plural(max, "measure")} first reported.`;
-      // notes: the busiest month, and (over several years) the thin early coverage
-      const px = X(peak), py = Y(max), left = px > W * .6;
-      const nx = left ? px - 150 : px + 150, ny = T - 34;
-      const peakNote = !total ? "" : `<text class="tnote" x="${nx}" y="${ny}" text-anchor="${left ? "end" : "start"}"><tspan class="tnb">${name(months[peak], "long")}${many ? " " + months[peak].slice(0, 4) : ""}</tspan>
-          <tspan x="${nx}" dy="15">${plural(max, "measure")}, the busiest month</tspan></text>${arrow(nx + (left ? 8 : -8), ny + 6, px + (left ? -9 : 9), py - 4, left ? -1 : 1)}`;
-      const thin = months.findIndex(mo => mo === years[0] + "-07"), thinNote = !(many && total && thin >= 0 && peak > n / 2) ? "" :
-        `<text class="tnote" x="${X(thin) - 60}" y="${T + 34}"><tspan class="tnb">Thinner coverage before ${years[years.length - 1]}</tspan>
-          <tspan x="${X(thin) - 60}" dy="15">outlet archives only, so these years undercount</tspan></text>${arrow(X(thin) + 20, T + 58, X(thin) + 4, Y(perMonth[thin]) - 10, 1)}`;
+      // notes: the busiest month under the grid, and (over several years) the thin early coverage above it
+      const pm = months[peak], pcx = X(pm) + s / 2, left = pcx > W * .5, nx = left ? pcx - 34 : pcx + 34, ny = bottom + 30;
+      const peakNote = !total ? "" : `<text class="tnote" x="${f(nx)}" y="${ny}" text-anchor="${left ? "end" : "start"}"><tspan class="tnb">${name(pm, "long")}${many ? " " + pm.slice(0, 4) : ""}</tspan>
+          <tspan x="${f(nx)}" dy="15">${plural(max, "measure")}, the busiest month</tspan></text>${arrow(nx + (left ? 7 : -7), ny + 2, pcx, Y(pm) + sh + 5, left ? 1 : -1)}`;
+      const tx = L + Math.min(c * 1.55, 70), thinNote = !thin ? "" : `<text class="tnote" x="${f(tx)}" y="18"><tspan class="tnb">Thinner coverage before ${years[years.length - 1]}</tspan>
+          <tspan x="${f(tx)}" dy="15">fewer sources, so they undercount</tspan></text>${arrow(tx - 7, 22, L + s * .82, T - 5, 1)}`;
       $("time").innerHTML = `<p class="cooplead">${lead}</p>
-        <div class="scroll"><svg class="lolli" viewBox="0 0 ${W} ${H}" role="img" aria-label="Measures first reported each month">
+        <svg class="cal" viewBox="0 0 ${f(W)} ${f(H)}" role="img" aria-label="Measures first reported each month, a row per year">
           <defs><marker id="tarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="tarrhead"/></marker></defs>
-          ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="tref" style="stroke:${tone(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" class="ttick" style="fill:${tone(v)}">${v}</text>`).join("")}
-          <line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" class="tbase"/><text x="${L - 8}" y="${Y(0) + 4}" text-anchor="end" class="ttick">0</text>
-          ${months.map((mo, i) => { const v = perMonth[i], part = mo === building, c = tone(v);
-            return `<g class="lol${part ? " part" : ""}" data-tip="${name(mo, "long")} ${mo.slice(0, 4)}: ${plural(v, "measure")} first reported${part ? " so far (month in progress)" : ""}">
-              <rect x="${X(i) - (W - L - R) / n / 2}" y="${T - 10}" width="${(W - L - R) / n}" height="${H - B - T + 10}" class="thit"/>
-              ${v ? `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(0)}" y2="${Y(v)}" style="stroke:${c}"/>` : ""}
-              <circle cx="${X(i)}" cy="${Y(v)}" r="${many ? 4.2 : 6}" style="${part ? `stroke:${c}` : `fill:${c}`}"/>
-              ${many ? "" : `<text x="${X(i)}" y="${Y(v) - 12}" text-anchor="middle" class="tval">${v || ""}</text><text x="${X(i)}" y="${H - B + 20}" text-anchor="middle" class="ttick">${name(mo, "short")}</text>`}</g>`; }).join("")}
-          ${many ? years.map((y, yi) => { const i = months.findIndex(mo => mo.startsWith(y)); const x = X(i) - (W - L - R) / n / 2;
-            return `<line x1="${x}" x2="${x}" y1="${Y(0)}" y2="${Y(0) + 8}" class="tbase"/><text x="${x + 6}" y="${H - B + 22}" class="tyr">${y}</text><text x="${x + 6}" y="${H - B + 38}" class="ttick">${plural(perYear[yi], "measure")}</text>`; }).join("") : ""}
-          ${peakNote}${thinNote}</svg></div>
-        <div class="hlegend"><span><i class="lg ramp"></i>fewer → more in the month</span>${months.includes(building) ? '<span><i class="lg open"></i>Month in progress</span>' : ""}
-          <span>Each dot is one month; point at it for the number.</span></div>`;
+          ${["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"].map((m, i) => `<text class="ttick" x="${f(L + i * c + s / 2)}" y="${T - 9}" text-anchor="middle">${m}</text>`).join("")}
+          ${years.map((y, yi) => `<text class="tyr" x="0" y="${f(T + yi * ch + sh / 2 + (many ? -1 : 5))}">${y}</text>${many ? `<text class="ttick" x="0" y="${f(T + yi * ch + sh / 2 + 15)}">${perYear[yi]}</text>` : ""}`).join("")}
+          ${months.map((mo, i) => { const v = perMonth[i], part = mo === building;
+            return `<rect class="cc${part ? " part" : ""}${i === peak && total ? " peak" : ""}" x="${f(X(mo))}" y="${f(Y(mo))}" width="${f(s)}" height="${f(sh)}" rx="${f(Math.min(5, s * .12))}" style="${part ? `stroke:${tone(v || 1)}` : `fill:${tone(v)}`}"
+              data-tip="${name(mo, "long")} ${mo.slice(0, 4)}: ${plural(v, "measure")} first reported${part ? " so far (month in progress)" : ""}"/>`; }).join("")}
+          ${thinNote}${peakNote}</svg>
+        <div class="hlegend"><span><i class="lg ramp"></i>fewer → more in the month</span>${months.includes(building) ? '<span><i class="lg open sq"></i>Month in progress</span>' : ""}
+          <span>Each square is one month${many ? "; the number under a year is its total" : ""}. Point at a square for its number.</span></div>`;
     }
 
     if ($("top")) {

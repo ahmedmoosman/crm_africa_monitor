@@ -895,3 +895,17 @@ svg.sa{display:block;max-width:100%;height:auto;margin:6px 0 14px;overflow:visib
 .sykey span{display:flex;align-items:center;gap:7px}
 .sykey i{flex:0 0 14px;height:12px;border-radius:2px}
 @media (max-width:700px){.sykey{flex-direction:row;flex-wrap:wrap;gap:6px 16px}.syr{grid-template-columns:40px 1fr 96px}}
+
+/* calendar of measures per month (Overview) */
+svg.cal{display:block;width:100%;height:auto;overflow:visible}
+.cal .ttick{font-size:12px;fill:var(--ink2)}
+.cal .tyr{font:700 15px var(--head);fill:var(--ink)}
+.cal .cc{stroke:transparent;stroke-width:2;transition:stroke .15s}
+.cal .cc.part{fill:var(--surface);stroke-dasharray:4 3}
+.cal .cc.peak{stroke:var(--ink)}
+.cal .cc:hover{stroke:var(--ink)}
+.cal .tnote{font-size:12.5px;fill:var(--ink2)}
+.cal .tnb{font-weight:700;fill:var(--ink)}
+.cal .tarrow{fill:none;stroke:var(--ink);stroke-width:1.1}
+.cal .tarrhead{fill:var(--ink)}
+.hlegend .lg.open.sq{border-radius:3px;border-style:dashed}
