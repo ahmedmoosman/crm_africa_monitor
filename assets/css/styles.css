@@ -916,7 +916,8 @@ svg.cal{display:block;width:100%;height:auto;overflow:visible}
 svg.stg{display:block;width:100%;height:auto;margin:2px 0 14px;overflow:visible}
 .stg .sh{font-weight:600;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;fill:var(--ink2)}
 .stg .gate{stroke:var(--ink2);stroke-opacity:.35;stroke-dasharray:2 4}
-.stg .ln{transition:opacity .12s}.stg .go{cursor:pointer}.stg .go:hover .ln,.stg .go:focus-visible .ln{opacity:.82}.stg .go:focus{outline:none}
+.stg .ln{transition:opacity .12s}.stg a:hover .ln{opacity:.82}
 .stg .l3{fill:var(--st3)}.stg .l2{fill:var(--st2)}.stg .l1{fill:var(--st1)}
 .stg .lb{font:700 14px var(--head);fill:var(--ink)}.stg .lb.in{fill:var(--st3t)}
 .stg .lbs{font-weight:400;font-size:12px}
+.stg a,.stg a:hover,.stg text{text-decoration:none}

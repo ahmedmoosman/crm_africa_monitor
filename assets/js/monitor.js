@@ -400,9 +400,9 @@
           ${[1, 2].map(i => `<line class="gate" x1="${sf(i * SW / 3)}" x2="${sf(i * SW / 3)}" y1="18" y2="${sf(ST + SH + (live3.length - 1) * 3)}"/>`).join("")}
           ${live3.map(s => { const h = Math.max(7, n(s.name) / cyc * SH), x = s.step * SW / 3, d = Math.min(h / 2, 12), y = sy, p = pct(n(s.name), rows.length); sy += h + 3;
             const inside = s.step === 3, big = h >= 15, word = s.name.toLowerCase();
-            return `<g class="go" data-go="${link({ stage: s.name, country: c })}" tabindex="0" role="link" aria-label="${esc(s.name)}: ${p}%"><path class="ln l${s.step}" d="M3 ${sf(y)}H${sf(x - d)}L${sf(x)} ${sf(y + h / 2)}L${sf(x - d)} ${sf(y + h)}H3Q0 ${sf(y + h)} 0 ${sf(y + h - 3)}V${sf(y + 3)}Q0 ${sf(y)} 3 ${sf(y)}Z" data-tip="${esc(s.name)}: ${p}% [${plural(n(s.name), "measure")}]"/>
+            return `<a href="${link({ stage: s.name, country: c })}"><path class="ln l${s.step}" d="M3 ${sf(y)}H${sf(x - d)}L${sf(x)} ${sf(y + h / 2)}L${sf(x - d)} ${sf(y + h)}H3Q0 ${sf(y + h)} 0 ${sf(y + h - 3)}V${sf(y + 3)}Q0 ${sf(y)} 3 ${sf(y)}Z" data-tip="${esc(s.name)}: ${p}% [${plural(n(s.name), "measure")}]"/>
               ${inside ? (big ? `<text class="lb in" x="${sf(x - d - 8)}" y="${sf(y + h / 2 + 4.5)}" text-anchor="end">${p}% <tspan class="lbs">${word}</tspan></text>` : "")
-                : `<text class="lb" x="${sf(x + 8)}" y="${sf(y + h / 2 + 4.5)}">${p}% <tspan class="lbs">${word}</tspan></text>`}</g>`; }).join("")}</svg>`;
+                : `<text class="lb" x="${sf(x + 8)}" y="${sf(y + h / 2 + 4.5)}">${p}% <tspan class="lbs">${word}</tspan></text>`}</a>`; }).join("")}</svg>`;
       $("stages").innerHTML = `<p class="cooplead"><b>${pct(done, rows.length)}%</b> of measures are in effect. ${pct(n("Decided") + n("Proposed"), rows.length)}% are decided or proposed but not yet applied${out ? `, and ${out} ${out > 1 ? "are" : "is"} reversed, lapsed or unclear` : ""}.</p>
         <p class="meta stnote">Stage is the latest one a source reported, not checked against an official gazette. ${pct(done1, done)}% of the measures in effect rest on a single source [${done1} of ${done}].</p>
         ${lanes}
@@ -422,8 +422,6 @@
           return `<div class="tkp${paper.includes(k) ? " low" : ""}"><a class="tkname" href="${link(c ? { area: k, country: c } : { country: k })}">${esc(c ? k : NAMES[k])}</a>
             <span class="meta">${pct(n, l.length)}% in effect [${n} of ${l.length}]${paper.includes(k) ? ' <b class="tkflag">under half</b>' : ""}</span>
             <div class="tkrow">${l.map(m => `<a class="tk s${STEP[m.status] || 0}" href="${link({ q: m.title, country: m.country, year: "", mineral: "" })}" data-tip="${esc(m.title)} · ${esc(m.status)}" aria-label="${esc(m.title)}"></a>`).join("")}</div></div>`; }).join("")}</div></div>`;
-      // the arrows are links, wired by hand: an <a> inside an SVG breaks the site's own navigation script
-      $("stages").querySelectorAll("svg [data-go]").forEach(el => { el.onclick = () => { location.href = el.dataset.go; }; el.onkeydown = e => { if (e.key === "Enter") location.href = el.dataset.go; }; });
     }
 
     if ($("bCoop") && COOP.length) {
