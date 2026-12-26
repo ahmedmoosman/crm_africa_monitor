@@ -6,6 +6,7 @@ project:
   resources:
     - data/data.js
     - assets/js/monitor.js
+    - assets/js/africa.js
 
 website:
   title: "Africa Critical Minerals Policy Monitor"

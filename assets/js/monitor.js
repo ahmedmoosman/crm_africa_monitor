@@ -36,10 +36,19 @@
   const sym = x => (MIN[x] || { sym: "" }).sym;
 
   /** A native select is as wide as its longest option: size an inline one to the chosen option. */
-  /** Tile map positions [column, row], a rough sketch of where each country lies. */
-  const TILES = { MA: [2, 1], ML: [2, 2], GN: [1, 3], GH: [2, 3], NG: [3, 3], GA: [3, 4], CD: [4, 4], TZ: [5, 4], ZM: [4, 5], MZ: [5, 5],
-    NA: [2, 6], BW: [3, 6], ZW: [4, 6], MG: [6, 6], ZA: [3, 7],
-    NE: [3, 2], CI: [1, 4], RW: [5, 3], AO: [3, 5], MW: [5, 6] };
+  /** Map labels, in degrees [longitude, latitude]. "in": name and count sit on the country. Otherwise the label sits
+   *  in the sea at "at", with a line to "to" on the country; "a" is how the text is anchored. */
+  const MAPLAB = {
+    ML: { in: [-3, 18.6] }, NE: { in: [9.5, 17.8] }, NG: { in: [8, 10.2] }, CD: { in: [23.2, -1.6] }, AO: { in: [17.6, -11.6] },
+    ZM: { in: [26.2, -14.6] }, NA: { in: [16.3, -20.0] }, BW: { in: [24.5, -22.5] }, ZA: { in: [24.2, -29.6] }, TZ: { in: [34.6, -5.6] },
+    MA: { at: [-11.5, 33.4], to: [-7.6, 31.8], a: "end" }, GN: { at: [-18.2, 9.2], to: [-12.2, 10.4], a: "end" },
+    CI: { at: [-5.2, 1.2], to: [-5.6, 6.2], a: "end" }, GH: { at: [-3.4, -3], to: [-1.2, 6], a: "start" },
+    GA: { at: [7.4, -6.6], to: [10.6, -1.6], a: "end" }, RW: { at: [43, -1.4], to: [30.2, -2], a: "start" },
+    MW: { at: [43, -6.4], to: [34.4, -11.6], a: "start" }, MG: { at: [51.5, -12.4], to: [48.6, -15.4], a: "end", up: 1 },
+    MZ: { at: [37.2, -27.2], to: [34.4, -23.2], a: "start" }, ZW: { at: [35.4, -31.6], to: [30.6, -20.4], a: "start" } };
+  /** Colour steps for the map: three upper limits, chosen so the largest count lands in the top step. */
+  const mapSteps = max => [[10, 30, 75], [5, 15, 40], [3, 8, 20], [2, 5, 10], [1, 2, 4]].find(s => s[2] < max) || [1, 2, 4];
+  const SHORT = { "Côte d'Ivoire": "Côte d’Ivoire", "South Africa": "S. Africa" };
 
   function fitSelect(el) {
     const probe = document.createElement("span");
@@ -225,24 +234,32 @@
       b.onclick = () => { store("acm-view", b.dataset.v); render(); };
     });
     if ($("heat") && view === "map") {
-      // tile map: one square per country, placed roughly where the country lies
+      // real map: followed countries shaded in four steps by number of measures, the rest of Africa pale
       const n = {}; let max = 1;
       P.filter(m => !onOverview || !state.mineral || m.minerals.includes(state.mineral))
         .forEach(m => { n[m.country] = (n[m.country] || 0) + 1; max = Math.max(max, n[m.country]); });
-      const tiles = Object.entries(TILES).filter(([k]) => ALL_NAMES[k]).map(([k, [col, row]]) => {
-        const v = n[k] || 0, strength = Math.round(22 + 78 * Math.sqrt(v / max));
-        const pos = `grid-column:${col};grid-row:${row}`;
-        if (!v) return `<span class="ct none" style="${pos}" data-tip="${esc(ALL_NAMES[k])}: no measures found"><b class="tnm">${esc(ALL_NAMES[k])}</b><b class="tcd">${k}</b><small>–</small></span>`;
-        return `<button type="button" class="ct${c === k ? " on" : ""}${strength > 62 ? " dark" : ""}" data-k="${k}" aria-pressed="${c === k}"
-          style="${pos};background:color-mix(in srgb,var(--data) ${strength}%,var(--surface))"
-          data-tip="${esc(ALL_NAMES[k])}: ${plural(v, "measure")}"><b class="tnm">${esc(ALL_NAMES[k])}</b><b class="tcd">${k}</b><small>${v}</small></button>`;
-      }).join("");
+      const A = window.AFRICA, steps = mapSteps(max), bin = v => 1 + steps.filter(s => v > s).length, f1 = x => x.toFixed(1);
+      const xy = ([lon, lat]) => [(lon - A.x0) * A.k, (A.y0 - lat) * A.k];
+      const ours = Object.keys(MAPLAB).filter(k => ALL_NAMES[k] && A.paths[k]);
+      const rest = Object.entries(A.paths).filter(([k]) => !ours.includes(k)).map(([, d]) => d).join("");
+      const shapes = ours.map(k => { const v = n[k] || 0;
+        return `<path class="mc ${v ? "b" + bin(v) : "none"}${c === k ? " on" : ""}" d="${A.paths[k]}" data-k="${k}" tabindex="0" role="button" aria-pressed="${c === k}"
+          aria-label="${esc(ALL_NAMES[k])}: ${v ? plural(v, "measure") : "no measures found"}" data-tip="${esc(ALL_NAMES[k])}: ${v ? plural(v, "measure") : "no measures found"}"/>`; }).join("");
+      const labels = ours.map(k => { const L = MAPLAB[k], v = n[k] || 0, nm = esc(SHORT[ALL_NAMES[k]] || ALL_NAMES[k]), num = v || "–";
+        if (L.in) { const [x, y] = xy(L.in);
+          return `<text class="ml in${v && bin(v) >= 3 ? " dark" : ""}" data-k="${k}" x="${f1(x)}" y="${f1(y)}" text-anchor="middle"><tspan class="mn">${nm}</tspan><tspan class="mv" x="${f1(x)}" dy="11.5">${num}</tspan></text>`; }
+        const [x, y] = xy(L.at), [tx, ty] = xy(L.to), sx = x + (L.a === "end" ? 3 : -3), sy = y + (L.up ? 3 : ty < y ? -9 : 3);
+        return `<line class="mlead" x1="${f1(L.up || Math.abs(ty - y) > Math.abs(tx - x) ? x + (L.a === "end" ? -14 : 14) : sx)}" y1="${f1(L.up || Math.abs(ty - y) > Math.abs(tx - x) ? sy : y - 3.5)}" x2="${f1(tx)}" y2="${f1(ty)}"/><circle class="mdot" cx="${f1(tx)}" cy="${f1(ty)}" r="1.6"/>
+          <text class="ml out" data-k="${k}" x="${f1(x)}" y="${f1(y)}" text-anchor="${L.a}"><tspan class="mn">${nm}</tspan> <tspan class="mv">${num}</tspan></text>`; }).join("");
       const what = onOverview && state.mineral ? (state.mineral === "Sector-wide" ? "sector-wide measures" : state.mineral.toLowerCase() + " measures") : "measures";
-      $("heat").innerHTML = `<div class="tilemap">${tiles}</div>
-        <div class="hlegend"><span><i class="lg ramp"></i>fewer → more ${esc(what)}</span><span><i class="lg none"></i>None found</span></div>
-        <p class="meta">${c ? `Showing ${esc(NAMES[c])}. Select it again to see all countries.` : "Each square is a country, placed roughly where it lies. Select one to see only that country."}</p>`;
-      $("heat").querySelectorAll("button.ct").forEach(b => { b.onclick = () => {
-        state.country = c === b.dataset.k ? "" : b.dataset.k; remember(state.country); render(); }; });
+      const ranges = [`1–${steps[0]}`, `${steps[0] + 1}–${steps[1]}`, `${steps[1] + 1}–${steps[2]}`, `${steps[2] + 1}+`].map(r => r.replace(/^(\d+)–\1$/, "$1"));
+      $("heat").innerHTML = `<svg class="afmap" viewBox="0 0 ${A.w} ${A.h}" role="group" aria-label="Map of Africa: number of ${esc(what)} in each country followed">
+          <defs><pattern id="mhatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" class="mh0"/><line x1="0" y1="0" x2="0" y2="5" class="mh1"/></pattern></defs>
+          <path class="mrest" d="${rest}"/>${shapes}${labels}</svg>
+        <div class="hlegend maplegend"><span class="mlt">${esc(what[0].toUpperCase() + what.slice(1))}</span>${ranges.map((r, i) => `<span><i class="lg mb${i + 1}"></i>${r}</span>`).join("")}${ours.some(k => !n[k]) ? `<span><i class="lg none"></i>None found</span>` : ""}<span><i class="lg mrest"></i>Not followed</span></div>
+        <p class="meta">${c ? `Showing ${esc(NAMES[c])}. Select it again to see all countries.` : "Select a country to see only its measures."}</p>`;
+      $("heat").querySelectorAll("svg [data-k]").forEach(el => { const go = () => { state.country = c === el.dataset.k ? "" : el.dataset.k; remember(state.country); render(); };
+        el.onclick = go; el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
     } else if ($("heat")) {
       // country by mineral; each country's leading mineral is picked out with a dark ring and keeps its strength colour
       const cols = [...minerals.filter(x => x !== "Sector-wide").slice(0, 8), "Sector-wide"], cell = {};
