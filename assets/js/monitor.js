@@ -247,16 +247,18 @@
           aria-label="${esc(ALL_NAMES[k])}: ${v ? plural(v, "measure") : "no measures found"}" data-tip="${esc(ALL_NAMES[k])}: ${v ? plural(v, "measure") : "no measures found"}"/>`; }).join("");
       const labels = ours.map(k => { const L = MAPLAB[k], v = n[k] || 0, nm = esc(SHORT[ALL_NAMES[k]] || ALL_NAMES[k]), num = v || "–";
         if (L.in) { const [x, y] = xy(L.in);
-          return `<text class="ml in${v && bin(v) >= 3 ? " dark" : ""}${L.strong ? " strong" : ""}" data-k="${k}" x="${f1(x)}" y="${f1(y)}" text-anchor="middle"><tspan class="mn">${nm}</tspan><tspan class="mv" x="${f1(x)}" dy="11.5">${num}</tspan></text>`; }
+          return `<text class="ml in${v && bin(v) >= 3 ? " dark" : ""}${L.strong && v ? " strong" : ""}" data-k="${k}" x="${f1(x)}" y="${f1(y)}" text-anchor="middle"><tspan class="mn">${nm}</tspan><tspan class="mv" x="${f1(x)}" dy="11.5">${num}</tspan></text>`; }
         const [x, y] = xy(L.at), [tx, ty] = xy(L.to), sx = x + (L.a === "end" ? 3 : -3), sy = y + (L.up ? 3 : ty < y ? -9 : 3);
         return `<line class="mlead" x1="${f1(L.up || Math.abs(ty - y) > Math.abs(tx - x) ? x + (L.a === "end" ? -14 : 14) : sx)}" y1="${f1(L.up || Math.abs(ty - y) > Math.abs(tx - x) ? sy : y - 3.5)}" x2="${f1(tx)}" y2="${f1(ty)}"/><circle class="mdot" cx="${f1(tx)}" cy="${f1(ty)}" r="1.6"/>
           <text class="ml out" data-k="${k}" x="${f1(x)}" y="${f1(y)}" text-anchor="${L.a}"><tspan class="mn">${nm}</tspan> <tspan class="mv">${num}</tspan></text>`; }).join("");
       const what = onOverview && state.mineral ? (state.mineral === "Sector-wide" ? "sector-wide measures" : state.mineral.toLowerCase() + " measures") : "measures";
-      const ranges = [`1–${steps[0]}`, `${steps[0] + 1}–${steps[1]}`, `${steps[1] + 1}–${steps[2]}`, `${steps[2] + 1}+`].map(r => r.replace(/^(\d+)–\1$/, "$1"));
+      // legend: the four shades as one joined strip, with the break numbers under the joins
+      const ticks = [steps[0] === 1 ? "" : 1, ...steps, max > steps[2] ? max : steps[2] + "+"];
+      const strip = `<span class="mstrip" role="img" aria-label="Four shades: 1 to ${steps[0]}, ${steps[0] + 1} to ${steps[1]}, ${steps[1] + 1} to ${steps[2]}, and more than ${steps[2]}">${[1, 2, 3, 4].map(i => `<i class="mb${i}"></i>`).join("")}${ticks.map((v, i) => `<b style="left:${i * 25}%">${v}</b>`).join("")}</span>`;
       $("heat").innerHTML = `<svg class="afmap" viewBox="0 0 ${A.w} ${A.h}" role="group" aria-label="Map of Africa: number of ${esc(what)} in each country followed">
           <defs><pattern id="mhatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" class="mh0"/><line x1="0" y1="0" x2="0" y2="5" class="mh1"/></pattern></defs>
           <path class="mrest" d="${rest}"/>${shapes}${labels}</svg>
-        <div class="hlegend maplegend"><span class="mlt">${esc(what[0].toUpperCase() + what.slice(1))}</span>${ranges.map((r, i) => `<span><i class="lg mb${i + 1}"></i>${r}</span>`).join("")}${ours.some(k => !n[k]) ? `<span><i class="lg none"></i>None found</span>` : ""}<span><i class="lg mrest"></i>Not followed</span></div>
+        <div class="hlegend maplegend"><span class="mlt">${esc(what[0].toUpperCase() + what.slice(1))}</span>${strip}${ours.some(k => !n[k]) ? `<span><i class="lg none"></i>None found</span>` : ""}<span><i class="lg mrest"></i>Not followed</span></div>
         <p class="meta">${c ? `Showing ${esc(NAMES[c])}. Select it again to see all countries.` : "Select a country to see only its measures."}</p>`;
       $("heat").querySelectorAll("svg [data-k]").forEach(el => { const go = () => { state.country = c === el.dataset.k ? "" : el.dataset.k; remember(state.country); render(); };
         el.onclick = go; el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
