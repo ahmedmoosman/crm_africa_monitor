@@ -40,7 +40,7 @@
    *  in the sea at "at", with a line to "to" on the country; "a" is how the text is anchored. */
   const MAPLAB = {
     ML: { in: [-3, 18.6] }, NE: { in: [9.5, 17.8] }, NG: { in: [8, 10.2] }, CD: { in: [23.2, -1.6] }, AO: { in: [17.6, -11.6] },
-    ZM: { in: [26.2, -14.6] }, NA: { in: [16.3, -20.0] }, BW: { in: [24.5, -22.5] }, ZA: { in: [24.2, -29.6] }, TZ: { in: [34.6, -5.6] },
+    ZM: { in: [26.2, -14.6] }, NA: { in: [16.3, -20.0] }, BW: { in: [24.5, -22.5] }, ZA: { in: [22.4, -28.9], strong: 1 }, TZ: { in: [34.6, -5.6] },
     MA: { at: [-11.5, 33.4], to: [-7.6, 31.8], a: "end" }, GN: { at: [-18.2, 9.2], to: [-12.2, 10.4], a: "end" },
     CI: { at: [-5.2, 1.2], to: [-5.6, 6.2], a: "end" }, GH: { at: [-3.4, -3], to: [-1.2, 6], a: "start" },
     GA: { at: [7.4, -6.6], to: [10.6, -1.6], a: "end" }, RW: { at: [43, -1.4], to: [30.2, -2], a: "start" },
@@ -48,7 +48,7 @@
     MZ: { at: [37.2, -27.2], to: [34.4, -23.2], a: "start" }, ZW: { at: [35.4, -31.6], to: [30.6, -20.4], a: "start" } };
   /** Colour steps for the map: three upper limits, chosen so the largest count lands in the top step. */
   const mapSteps = max => [[10, 30, 75], [5, 15, 40], [3, 8, 20], [2, 5, 10], [1, 2, 4]].find(s => s[2] < max) || [1, 2, 4];
-  const SHORT = { "Côte d'Ivoire": "Côte d’Ivoire", "South Africa": "S. Africa" };
+  const SHORT = { "Côte d'Ivoire": "Côte d’Ivoire" };
 
   function fitSelect(el) {
     const probe = document.createElement("span");
@@ -247,7 +247,7 @@
           aria-label="${esc(ALL_NAMES[k])}: ${v ? plural(v, "measure") : "no measures found"}" data-tip="${esc(ALL_NAMES[k])}: ${v ? plural(v, "measure") : "no measures found"}"/>`; }).join("");
       const labels = ours.map(k => { const L = MAPLAB[k], v = n[k] || 0, nm = esc(SHORT[ALL_NAMES[k]] || ALL_NAMES[k]), num = v || "–";
         if (L.in) { const [x, y] = xy(L.in);
-          return `<text class="ml in${v && bin(v) >= 3 ? " dark" : ""}" data-k="${k}" x="${f1(x)}" y="${f1(y)}" text-anchor="middle"><tspan class="mn">${nm}</tspan><tspan class="mv" x="${f1(x)}" dy="11.5">${num}</tspan></text>`; }
+          return `<text class="ml in${v && bin(v) >= 3 ? " dark" : ""}${L.strong ? " strong" : ""}" data-k="${k}" x="${f1(x)}" y="${f1(y)}" text-anchor="middle"><tspan class="mn">${nm}</tspan><tspan class="mv" x="${f1(x)}" dy="11.5">${num}</tspan></text>`; }
         const [x, y] = xy(L.at), [tx, ty] = xy(L.to), sx = x + (L.a === "end" ? 3 : -3), sy = y + (L.up ? 3 : ty < y ? -9 : 3);
         return `<line class="mlead" x1="${f1(L.up || Math.abs(ty - y) > Math.abs(tx - x) ? x + (L.a === "end" ? -14 : 14) : sx)}" y1="${f1(L.up || Math.abs(ty - y) > Math.abs(tx - x) ? sy : y - 3.5)}" x2="${f1(tx)}" y2="${f1(ty)}"/><circle class="mdot" cx="${f1(tx)}" cy="${f1(ty)}" r="1.6"/>
           <text class="ml out" data-k="${k}" x="${f1(x)}" y="${f1(y)}" text-anchor="${L.a}"><tspan class="mn">${nm}</tspan> <tspan class="mv">${num}</tspan></text>`; }).join("");
