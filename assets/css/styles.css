@@ -918,3 +918,4 @@ svg.afmap{display:block;width:100%;max-width:520px;height:auto;margin:2px auto 0
 @media (max-width:700px){.afmap .ml{font-size:10.5px}.afmap .ml .mv{font-size:11.5px}}
 body.quarto-dark .afmap .ml.in.dark{fill:#1c1917}
 .afmap .ml.in.strong,body.quarto-dark .afmap .ml.in.strong{fill:#fff;paint-order:stroke;stroke:color-mix(in srgb,var(--data) 85%,#000);stroke-width:1.5px;stroke-linejoin:round}.afmap .ml.in.strong .mn{font-weight:700;font-size:9px}
+.afmap .mc,.afmap .mrest{fill-rule:evenodd}
